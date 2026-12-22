@@ -3,16 +3,33 @@
 import Upload from "./Upload.jsx";
 ---
 <section data-feature="upload" aria-labelledby="upload-title">
-  <h2 id="upload-title">Upload your files</h2>
-  <p class="lede">Drop one or more files. Files up to 100 KB upload free; larger files cost AR, paid from your Gleam wallet. Everything you upload is public and permanent.</p>
+  <div class="intro">
+    <h1 id="upload-title">Preserve your files forever.</h1>
+    <p>Give them a permanent home on the Permaweb.</p>
+  </div>
   <Upload client:load />
   <noscript><p>The uploader needs JavaScript and the Gleam wallet.</p></noscript>
 </section>
 <style is:global>
-  [data-feature="upload"] .lede { margin: 0.75rem 0 1.5rem; max-width: 40rem; }
+  [data-feature="upload"] { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 2.5rem; align-items: end; padding-top: clamp(1rem, 4vw, 2rem); }
+  [data-feature="upload"] .uploader { display: contents; }
+  [data-feature="upload"] .uploader > *, [data-feature="upload"] > noscript { grid-column: 1 / -1; }
+  [data-feature="upload"] .uploader > .dropzone { grid-column: 2; grid-row: 1; }
+  [data-feature="upload"] .intro { grid-column: 1; grid-row: 1; padding-bottom: 0.5rem; }
+  [data-feature="upload"] .intro p { margin: 1rem 0 0; font-size: 1.2rem; max-width: 32rem; }
+  [data-feature="upload"] .bands, [data-feature="upload"] .totals { margin-inline: calc(50% - 50vw); }
+  [data-feature="upload"] .band, [data-feature="upload"] .totals { padding-inline: max(1.25rem, calc(50vw - var(--wrap) / 2 + 1.25rem)); }
+  [data-feature="upload"] .totals { font-family: var(--sans); }
+  [data-feature="upload"] .totals strong { font-size: 1.25rem; font-weight: 800; }
+  [data-feature="upload"] .totals strong ~ div { font-size: 0.9rem; color: #d1d5db; }
+  body:has([data-feature="upload"]) { overflow-x: clip; }
+  @media (max-width: 760px) {
+    [data-feature="upload"] { grid-template-columns: minmax(0, 1fr); row-gap: 1.25rem; }
+    [data-feature="upload"] .uploader > .dropzone { grid-column: 1; grid-row: 2; }
+  }
   [data-feature="upload"] .dropzone input:focus-visible + label { outline: 3px solid var(--ink); outline-offset: 3px; box-shadow: 0 0 0 6px var(--paper); }
   [data-feature="upload"] .dropzone .choose { display: inline-flex; align-items: center; margin: 0.4rem 0 0; cursor: pointer; }
-  [data-feature="upload"] .bands { margin-top: 1.25rem; }
+  [data-feature="upload"] .bands { margin-top: 2rem; }
   [data-feature="upload"] .band { align-content: center; }
   [data-feature="upload"] .band .pill-btn.small { min-height: 36px; padding: 0 0.9rem; font-size: 14px; }
   [data-feature="upload"] .band .row-full { flex: 1 1 100%; margin: 0; }
