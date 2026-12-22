@@ -2,7 +2,7 @@
 // Page shell. The build (tools/lib/astro.mjs) inserts the CSP meta tag right
 // after <meta charset> with a hash of every inline script on the page.
 import "../styles/global.css";
-import { BUILD, OG_IMAGE_ID } from "../lib/site.js";
+import { OG_IMAGE_ID } from "../lib/site.js";
 const { title, description } = Astro.props;
 // arweave.net answers /<id> with a 302 to the id's sandbox host; crawlers get
 // the image in one request from the sandbox URL.
@@ -74,8 +74,5 @@ const og = OG_IMAGE_ID ? sandbox(OG_IMAGE_ID) : null;
   </div>
 </header>
 <main><slot /></main>
-<footer class="site">
-  <div class="wrap"><p>Build {BUILD} · <a href="llms.txt">llms.txt</a></p></div>
-</footer>
 </body>
 </html>

@@ -114,7 +114,6 @@ label { display: block; margin: 0.6rem 0; font-weight: 700; }
 .section.paper { background: var(--paper); border-top: 3px solid var(--ink); border-bottom: 3px solid var(--ink); }
 .page { padding: clamp(2rem, 5vw, 3.5rem) 0; }
 
-footer.site { padding: 1.5rem 0 2rem; font-size: 0.9rem; color: var(--muted); }
 /* A landing page with no feature pages shows no empty link list. */
 nav.sections:not(:has(li)) { display: none; }
 .devpanel { position: fixed; right: 1rem; bottom: 1rem; max-width: 20rem; background: var(--paper); border: 2px dashed var(--ink); border-radius: 12px; padding: 0.6rem 0.8rem; font-size: 0.85rem; z-index: 10; }
