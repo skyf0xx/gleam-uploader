@@ -55,6 +55,8 @@ import Uploads from "./Uploads.jsx";
     [data-feature="uploads"] .meta { display: contents; }
     [data-feature="uploads"] .size, [data-feature="uploads"] .when { text-align: right; }
   }
+  [data-feature="uploads"] .entry.fresh { box-shadow: inset 5px 0 0 var(--violet); animation: uploads-fresh 4s ease-out both; }
+  @keyframes uploads-fresh { from { background: #ede9fe; } to { background: transparent; } }
   [data-feature="uploads"] .skeleton { min-height: 4.4rem; }
   [data-feature="uploads"] .skeleton:hover { background: none; }
   [data-feature="uploads"] .skeleton .info { gap: 0.5rem; grid-column: 1 / -1; }

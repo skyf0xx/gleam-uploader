@@ -1,6 +1,6 @@
 // The query, the checked parse, the row fields and the paging store with a fake arweave.net.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { APP_NAME, GRAPHQL, PAGE_SIZE, buildQuery, collapseCopies, fileKind, filterItems, formatDate, formatFull, groupItems, hasThumb, groupLabel, parsePage, pendingNote, rowTime, summarize, shortForms, shortHost, timeAgo, titleOf, toItem } from "./logic.js";
+import { APP_NAME, GRAPHQL, PAGE_SIZE, buildQuery, collapseCopies, fileKind, filterItems, formatDate, formatFull, groupItems, hasThumb, groupLabel, newIds, parsePage, pendingNote, rowTime, summarize, shortForms, shortHost, timeAgo, titleOf, toItem } from "./logic.js";
 import { fetchPage, useUploads } from "./store.js";
 
 const OWNER = "a".repeat(43);
@@ -152,6 +152,16 @@ describe("file tiles", () => {
     expect(hasThumb({ type: "image/png", size: 2_000_000 })).toBe(false);
     expect(hasThumb({ type: "image/png", size: null })).toBe(false);
     expect(hasThumb({ type: "application/pdf", size: 10 })).toBe(false);
+  });
+});
+
+describe("new uploads from the uploader", () => {
+  const id = (c) => c.repeat(43);
+  it("reads the ids after #new=, dropping anything that isn't an id", () => {
+    expect(newIds(`#new=${id("a")},${id("b")}`)).toEqual([id("a"), id("b")]);
+    expect(newIds(`#x=1&new=${id("c")},nope`)).toEqual([id("c")]);
+    expect(newIds("")).toEqual([]);
+    expect(newIds("#other")).toEqual([]);
   });
 });
 
@@ -325,7 +335,7 @@ describe("uploads store", () => {
     expect(JSON.parse(fake.mock.calls[1][1].body).variables.owner).toBe(OTHER);
   });
 
-  it("refreshes the rows in place, turning a pending item confirmed", async () => {
+  it("refreshes the rows in place, turning a pending item confirmed, and adds new ones on top", async () => {
     const fake = vi.fn()
       .mockResolvedValueOnce(reply(page([node("a", { block: null }), node("b")], true)))
       .mockResolvedValueOnce(reply(page([node("c")])))
@@ -337,8 +347,8 @@ describe("uploads store", () => {
     await useUploads.getState().refresh();
     expect(JSON.parse(fake.mock.calls[2][1].body).variables.after).toBeNull();
     const s = useUploads.getState();
-    expect(s.items.map((i) => i.id)).toEqual(["a", "b", "c"]);
-    expect(s.items[0].pending).toBe(false);
+    expect(s.items.map((i) => i.id)).toEqual(["new", "a", "b", "c"]);
+    expect(s.items[1].pending).toBe(false);
     expect(s.hasNext).toBe(false);
   });
 

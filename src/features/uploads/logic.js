@@ -209,6 +209,12 @@ export function collapseCopies(items) {
   return out;
 }
 
+// The ids an upload just made, passed from the uploader as #new=<id>,<id>.
+export function newIds(hash = "") {
+  const m = /(?:^#|&)new=([^&]*)/.exec(hash);
+  return m ? m[1].split(",").filter((id) => /^[A-Za-z0-9_-]{43}$/.test(id)) : [];
+}
+
 // <offset>.arweave.net forms, shortest first: ceil(offset / 10^n) with a unit suffix, valid only inside the item's bytes.
 const UNITS = [["y", 24], ["z", 21], ["e", 18], ["p", 15], ["t", 12], ["g", 9], ["m", 6], ["k", 3]];
 export function shortForms(offset, size) {

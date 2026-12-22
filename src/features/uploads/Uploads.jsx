@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { useMounted } from "../../lib/mounted.js";
 import { formatSize, shortAddress } from "../upload/logic.js";
 import { useWallet } from "../upload/wallet.js";
-import { PAGE_SIZE, SEARCH_FROM, collapseCopies, fileKind, filterItems, formatDate, formatFull, groupItems, hasThumb, pendingNote, rowTime, shortHost, summarize } from "./logic.js";
+import { PAGE_SIZE, SEARCH_FROM, collapseCopies, fileKind, filterItems, formatDate, formatFull, groupItems, hasThumb, newIds, pendingNote, rowTime, shortHost, summarize } from "./logic.js";
 import { useUploads } from "./store.js";
 
 // The header button belongs to the layout; this island connects it and shows the short address.
@@ -61,8 +61,10 @@ function useShortHost(id, pending) {
 }
 
 // While any row is pending: re-read the list and re-word the ages every minute, while the tab is visible.
+// Every 15 seconds instead while a just-made upload isn't listed yet.
 const POLL_MS = 60_000;
-function usePoll(active) {
+const WAIT_MS = 15_000;
+function usePoll(active, ms = POLL_MS) {
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
     if (!active) return;
@@ -71,13 +73,13 @@ function usePoll(active) {
       setNow(Date.now());
       useUploads.getState().refresh();
     };
-    const id = setInterval(tick, POLL_MS);
+    const id = setInterval(tick, ms);
     document.addEventListener("visibilitychange", tick);
     return () => {
       clearInterval(id);
       document.removeEventListener("visibilitychange", tick);
     };
-  }, [active]);
+  }, [active, ms]);
   return now;
 }
 
@@ -92,15 +94,16 @@ function Tile({ item }) {
 }
 
 // The whole row opens the upload: the title link stretches over it.
-function Row({ item, label, now }) {
+function Row({ item, label, now, fresh }) {
   const date = formatDate(item.time);
   const name = item.fileName && item.fileName !== item.label ? item.fileName : "";
   const host = useShortHost(item.id, item.pending);
   const href = host ? `https://${host}/` : `https://arweave.net/${item.id}`;
   const [open, setOpen] = useState(false);
   const copies = item.copies ?? [];
+  const isFresh = fresh.has(item.id) || copies.some((c) => fresh.has(c.id));
   return (
-    <li className="entry">
+    <li className={isFresh ? "entry fresh" : "entry"} data-fresh={isFresh || undefined}>
       <Tile item={item} />
       <span className="info">
         <span className="title-line">
@@ -160,7 +163,7 @@ function Search({ query, setQuery, shown, total, hasNext }) {
 }
 
 // The totals line, then one card with a labelled section per day.
-function List({ items, shown, query, hasNext, now }) {
+function List({ items, shown, query, hasNext, now, fresh }) {
   const sum = summarize(items);
   const parts = [`${sum.count}${hasNext ? "+" : ""} ${sum.count === 1 && !hasNext ? "file" : "files"}`];
   if (!hasNext) parts.push(formatSize(sum.bytes));
@@ -174,7 +177,7 @@ function List({ items, shown, query, hasNext, now }) {
           <section key={g.label} aria-labelledby={`uploads-group-${n}`}>
             <h2 className="group" id={`uploads-group-${n}`}>{g.label}</h2>
             <ul className="entries">
-              {g.items.map((item) => <Row key={item.id} item={item} label={g.label} now={now} />)}
+              {g.items.map((item) => <Row key={item.id} item={item} label={g.label} now={now} fresh={fresh} />)}
             </ul>
           </section>
         ))}
@@ -207,7 +210,13 @@ export default function Uploads() {
   const wallet = useWallet();
   const { items, status, error, hasNext, more, retry } = useUploads();
   useHeader(() => setRestored(true));
-  const now = usePoll(items.some((i) => i.pending));
+  const [fresh] = useState(() => new Set(typeof location === "undefined" ? [] : newIds(location.hash)));
+  const waiting = [...fresh].filter((id) => !items.some((i) => i.id === id)).length;
+  const now = usePoll(items.some((i) => i.pending) || (waiting > 0 && status === "loaded"), waiting ? WAIT_MS : POLL_MS);
+  useEffect(() => {
+    if (!fresh.size || status !== "loaded") return;
+    document.querySelector("[data-fresh]")?.scrollIntoView({ block: "center", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+  }, [fresh, status, waiting]);
   const [query, setQuery] = useState("");
 
   const { address } = wallet;
@@ -237,7 +246,7 @@ export default function Uploads() {
   }
 
   const failed = status === "error";
-  const empty = status === "loaded" && items.length === 0;
+  const empty = status === "loaded" && items.length === 0 && !waiting;
   return (
     <div className="uploads">
       {(status === "loading" || status === "idle") && <Placeholder />}
@@ -248,7 +257,8 @@ export default function Uploads() {
       )}
       {empty && <p>No uploads yet. <a href="./">Upload a file</a></p>}
       {(items.length >= SEARCH_FROM || query) && <Search query={query} setQuery={setQuery} shown={filterItems(items, query).length} total={items.length} hasNext={hasNext} />}
-      {items.length > 0 && <List items={items} shown={filterItems(items, query)} query={query} hasNext={hasNext} now={now} />}
+      {status === "loaded" && waiting > 0 && <p className="status" role="status">{waiting === 1 ? "Your new upload shows" : `${waiting} new uploads show`} here once arweave.net lists {waiting === 1 ? "it" : "them"}, usually within a minute.</p>}
+      {items.length > 0 && <List items={items} shown={filterItems(items, query)} query={query} hasNext={hasNext} now={now} fresh={fresh} />}
       {items.length > 0 && hasNext && (
         <div className="more">
           <button type="button" onClick={more} disabled={status === "more"}>{status === "more" ? "Loading…" : `Load ${PAGE_SIZE} more`}</button>

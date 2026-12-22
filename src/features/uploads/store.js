@@ -53,7 +53,7 @@ export const useUploads = create((set, get) => ({
       if (get().address === address) set({ status: "error", error: e.message });
     }
   },
-  // Re-reads the first page and updates the rows already shown, so a pending item turns confirmed in place. Failures are left for the next poll.
+  // Re-reads the first page: rows already shown are updated in place, so a pending item turns confirmed, and new ones go on top. Failures are left for the next poll.
   refresh: async () => {
     const { address, status } = get();
     if (!address || status !== "loaded") return;
@@ -61,7 +61,9 @@ export const useUploads = create((set, get) => ({
       const page = await fetchPage(address, null);
       if (get().address !== address) return;
       const fresh = new Map(page.items.map((i) => [i.id, i]));
-      set({ items: get().items.map((i) => fresh.get(i.id) ?? i) });
+      const known = new Set(get().items.map((i) => i.id));
+      const added = page.items.filter((i) => !known.has(i.id));
+      set({ items: [...added, ...get().items.map((i) => fresh.get(i.id) ?? i)] });
     } catch {
       // Kept as is; the next poll tries again.
     }
