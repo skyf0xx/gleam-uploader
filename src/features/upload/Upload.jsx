@@ -181,10 +181,9 @@ export default function Upload() {
     }
     setRunning(false);
     const after = useUpload.getState().rows;
-    const done = after.filter((r) => r.status === "accepted").length;
     const unc = after.filter((r) => r.status === "unconfirmed").length;
     const back = after.filter((r) => r.status === "ready").length;
-    setMsg([done && `${done} accepted.`, unc && `${unc} not confirmed: check the link before uploading again.`, back && `${back} not uploaded; nothing charged.`].filter(Boolean).join(" ") || "Done.");
+    setMsg([unc && `${unc} not confirmed: check the link before uploading again.`, back && `${back} not uploaded; nothing charged.`].filter(Boolean).join(" "));
   };
 
   const everything = mounted ? rows : [];
