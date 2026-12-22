@@ -59,6 +59,7 @@ export function toItem(node) {
     title,
     fileName,
     label: titleOf({ title, fileName, id: node.id }),
+    type: tag(node.tags, "Content-Type").toLowerCase(),
     size: node.data?.size ?? null,
     time: confirmed ? node.block.timestamp : unixTime(tag(node.tags, "Unix-Time")),
     pending: !confirmed,
@@ -158,6 +159,26 @@ export function summarize(items) {
     bytes: items.reduce((n, i) => n + (i.size ?? 0), 0),
     pending: items.filter((i) => i.pending).length,
   };
+}
+
+// The file's kind, which colours its tile, and the short label on it: the extension, else the subtype.
+export const THUMB_MAX = 1_000_000;
+export function fileKind(type = "", fileName = "") {
+  const ext = /\.([a-z0-9]{1,5})$/i.exec(fileName)?.[1] ?? "";
+  const sub = type.split("/")[1]?.split(/[+;.-]/)[0] ?? "";
+  const label = (ext || sub || "file").slice(0, 4).toUpperCase();
+  const kind =
+    type.startsWith("image/") ? "image" :
+    type.startsWith("video/") ? "video" :
+    type.startsWith("audio/") ? "audio" :
+    /zip|tar|gzip|compressed|rar|7z/.test(type) ? "archive" :
+    type.startsWith("text/") || /pdf|json|document|msword|sheet|presentation/.test(type) ? "doc" : "other";
+  return { kind, label };
+}
+
+// A preview is shown for images small enough to fetch for a list.
+export function hasThumb(item) {
+  return item.type?.startsWith("image/") && item.size != null && item.size <= THUMB_MAX;
 }
 
 // <offset>.arweave.net forms, shortest first: ceil(offset / 10^n) with a unit suffix, valid only inside the item's bytes.

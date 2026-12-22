@@ -1,6 +1,6 @@
 // The query, the checked parse, the row fields and the paging store with a fake arweave.net.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { APP_NAME, GRAPHQL, PAGE_SIZE, buildQuery, formatDate, formatFull, groupItems, groupLabel, parsePage, pendingNote, rowTime, summarize, shortForms, shortHost, timeAgo, titleOf, toItem } from "./logic.js";
+import { APP_NAME, GRAPHQL, PAGE_SIZE, buildQuery, fileKind, formatDate, formatFull, groupItems, hasThumb, groupLabel, parsePage, pendingNote, rowTime, summarize, shortForms, shortHost, timeAgo, titleOf, toItem } from "./logic.js";
 import { fetchPage, useUploads } from "./store.js";
 
 const OWNER = "a".repeat(43);
@@ -128,6 +128,30 @@ describe("row fields", () => {
   });
   it("has no size when the node lacks data", () => {
     expect(toItem(node("s", { data: null })).size).toBeNull();
+  });
+});
+
+describe("file tiles", () => {
+  it("reads the Content-Type tag, lower-cased, empty when missing", () => {
+    const n = node("t");
+    n.tags.push({ name: "Content-Type", value: "Image/PNG" });
+    expect(toItem(n).type).toBe("image/png");
+    expect(toItem(node("u")).type).toBe("");
+  });
+  it("names the kind and a short label from the type and file name", () => {
+    expect(fileKind("image/svg+xml", "gleam.svg")).toEqual({ kind: "image", label: "SVG" });
+    expect(fileKind("application/pdf", "")).toEqual({ kind: "doc", label: "PDF" });
+    expect(fileKind("application/zip", "a.zip")).toEqual({ kind: "archive", label: "ZIP" });
+    expect(fileKind("video/mp4", "clip.mp4").kind).toBe("video");
+    expect(fileKind("audio/mpeg", "song.mp3").kind).toBe("audio");
+    expect(fileKind("text/markdown", "notes.markdown")).toEqual({ kind: "doc", label: "MARK" });
+    expect(fileKind("", "")).toEqual({ kind: "other", label: "FILE" });
+  });
+  it("previews only images up to the size cap", () => {
+    expect(hasThumb({ type: "image/png", size: 1000 })).toBe(true);
+    expect(hasThumb({ type: "image/png", size: 2_000_000 })).toBe(false);
+    expect(hasThumb({ type: "image/png", size: null })).toBe(false);
+    expect(hasThumb({ type: "application/pdf", size: 10 })).toBe(false);
   });
 });
 

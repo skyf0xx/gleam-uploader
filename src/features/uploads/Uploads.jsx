@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { useMounted } from "../../lib/mounted.js";
 import { formatSize, shortAddress } from "../upload/logic.js";
 import { useWallet } from "../upload/wallet.js";
-import { PAGE_SIZE, formatDate, formatFull, groupItems, pendingNote, rowTime, shortHost, summarize } from "./logic.js";
+import { PAGE_SIZE, fileKind, formatDate, formatFull, groupItems, hasThumb, pendingNote, rowTime, shortHost, summarize } from "./logic.js";
 import { useUploads } from "./store.js";
 
 // The header button belongs to the layout; this island connects it and shows the short address.
@@ -81,6 +81,16 @@ function usePoll(active) {
   return now;
 }
 
+// A preview for small images, else a tile coloured by kind with the extension on it.
+function Tile({ item }) {
+  const [broken, setBroken] = useState(false);
+  const { kind, label } = fileKind(item.type, item.fileName);
+  if (hasThumb(item) && !broken) {
+    return <img className="tile thumb" src={`https://arweave.net/${item.id}`} alt="" loading="lazy" decoding="async" onError={() => setBroken(true)} />;
+  }
+  return <span className="tile" data-kind={kind} aria-hidden="true">{label}</span>;
+}
+
 // The whole row opens the upload: the title link stretches over it.
 function Row({ item, label, now }) {
   const date = formatDate(item.time);
@@ -89,10 +99,12 @@ function Row({ item, label, now }) {
   const href = host ? `https://${host}/` : `https://arweave.net/${item.id}`;
   return (
     <li className="entry">
+      <Tile item={item} />
       <span className="info">
         <a className="title" href={href} target="_blank" rel="noopener noreferrer">{item.label}<span className="sr-only"> (opens in a new tab)</span></a>
         {name && <span className="file">{name}</span>}
       </span>
+      <span className="meta">
       <span className="size">{item.size != null ? formatSize(item.size) : ""}</span>
       {date ? <time className="when" dateTime={date} title={formatFull(item.time)}>{rowTime(item, label, now)}</time> : <span className="when" />}
       {item.pending ? (
@@ -103,6 +115,7 @@ function Row({ item, label, now }) {
       ) : (
         <span className="where">{host ?? `arweave.net/${item.id.slice(0, 8)}…`}</span>
       )}
+      </span>
     </li>
   );
 }
