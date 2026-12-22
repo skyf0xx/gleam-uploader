@@ -44,7 +44,7 @@ code { font-family: var(--mono); font-size: 0.9em; word-break: break-all; }
 :focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; box-shadow: 0 0 0 6px var(--paper); }
 
 /* Header */
-header.site { background: var(--paper); border-bottom: 3px solid var(--ink); }
+header.site { position: sticky; top: 0; z-index: 10; background: var(--paper); border-bottom: 3px solid var(--ink); }
 header.site .wrap { display: flex; align-items: center; justify-content: space-between; gap: 1rem; min-height: 4.5rem; flex-wrap: wrap; padding-top: 0.5rem; padding-bottom: 0.5rem; }
 .brand { display: inline-flex; align-items: center; gap: 0.7rem; font-weight: 800; font-size: 1.25rem; letter-spacing: -0.02em; text-decoration: none; min-height: 44px; }
 .prism { display: inline-flex; gap: 2px; height: 28px; }
