@@ -71,9 +71,9 @@ function Row({ item }) {
         <span className="title">{item.label}</span>
         {name && <span className="file">{name}</span>}
       </span>
-      {item.size != null && <span className="size">{formatSize(item.size)}</span>}
-      {date && <time className="size" dateTime={date} title={date}>{timeAgo(item.time)}</time>}
-      {item.pending && <span className="pill">Pending</span>}
+      <span className="size">{item.size != null ? formatSize(item.size) : ""}</span>
+      {date ? <time className="when" dateTime={date} title={date}>{timeAgo(item.time)}</time> : <span className="when" />}
+      <span className="state">{item.pending && <span className="pill">Pending</span>}</span>
       <span className="row-links">
         <a href={href} target="_blank" rel="noopener noreferrer">{host ?? `arweave.net/${item.id.slice(0, 8)}…`}<span className="sr-only"> {item.label} (opens in a new tab)</span></a>
       </span>
