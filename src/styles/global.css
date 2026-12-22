@@ -50,9 +50,11 @@ header.site .wrap { display: flex; align-items: center; justify-content: space-b
 .mark { flex: none; display: block; }
 header.site nav { display: flex; align-items: center; gap: 1.25rem; }
 header.site nav a { display: inline-flex; align-items: center; min-height: 44px; font-weight: 700; }
-header.site nav a { text-decoration: none; }
-header.site nav a:hover { text-decoration: underline; }
-header.site nav a[aria-current="page"] { text-decoration: underline 3px var(--accent); text-underline-offset: 8px; }
+/* Upload / My uploads switch: the filled segment is the current page and isn't a link. */
+header.site .switch { display: inline-flex; padding: 3px; border: 2px solid var(--ink); border-radius: 999px; background: var(--paper); }
+header.site .switch .seg { display: inline-flex; align-items: center; min-height: 36px; padding: 0 1rem; border-radius: 999px; font-weight: 700; color: var(--ink); text-decoration: none; white-space: nowrap; }
+header.site .switch a.seg:hover { background: #ede9fe; }
+header.site .switch .seg[aria-current="page"] { background: var(--ink); color: var(--paper); }
 
 /* Hero */
 .hero { padding: clamp(2.5rem, 6vw, 4.5rem) 0 clamp(1.5rem, 4vw, 2.5rem); }
@@ -121,7 +123,8 @@ nav.sections:not(:has(li)) { display: none; }
 @media (max-width: 480px) {
   .totals { flex-direction: column; align-items: stretch; text-align: center; }
   .totals button { width: 100%; }
-  header.site nav { gap: 0.75rem; }
+  header.site nav { gap: 0.5rem; }
+  header.site .switch .seg { padding: 0 0.75rem; font-size: 15px; }
 }
 @media (prefers-reduced-motion: no-preference) { button, .band { transition: background-color 0.15s, transform 0.15s; } button:not(:disabled):active { transform: translateY(1px); } }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; scroll-behavior: auto !important; } }

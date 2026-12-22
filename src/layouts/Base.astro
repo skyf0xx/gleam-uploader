@@ -17,11 +17,10 @@ const sandbox = (id) => {
   return `https://${out}.arweave.net/${id}`;
 };
 const og = OG_IMAGE_ID ? sandbox(OG_IMAGE_ID) : null;
-// The nav item for this page, marked active; the 404 page has none.
+// The switch segment for this page, shown as plain text rather than a link; the 404 page has none.
 // Pages build flat (build.format "file"), so the path may end in .html.
 const page = Astro.url.pathname.replace(/(\.html|\/)+$/, "").replace(/\/index$/, "");
 const here = page === "" ? "upload" : page.endsWith("/uploads") ? "uploads" : "";
-const current = (id) => (here === id ? "page" : undefined);
 ---
 <!DOCTYPE html>
 <html lang="en">
@@ -82,8 +81,10 @@ const current = (id) => (here === id ? "page" : undefined);
       <span>Gleam Uploader</span>
     </a>
     <nav aria-label="Main">
-      <a href="./" aria-current={current("upload")}>Upload</a>
-      <a href="uploads" aria-current={current("uploads")} data-uploads-link hidden>My uploads</a>
+      <div class="switch" data-uploads-link hidden>
+        {here === "upload" ? <span class="seg" aria-current="page">Upload</span> : <a class="seg" href="./">Upload</a>}
+        {here === "uploads" ? <span class="seg" aria-current="page">My uploads</span> : <a class="seg" href="uploads">My uploads</a>}
+      </div>
       <button type="button" class="connect" data-connect>Connect Gleam</button>
     </nav>
   </div>
