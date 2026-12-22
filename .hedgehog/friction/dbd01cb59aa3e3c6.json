@@ -1,0 +1,7 @@
+{
+  "task": "HOW-UI",
+  "note": "No way to retire a finished feature/intent: user dropped the 'how' section mid-build; abandon only resets tasks to planned, reconcile proposes crediting the removal commit to SHIP. Removed app.json entry + files by hand and recorded a decision on HOW-UI.",
+  "logged_at": "2026-12-22T07:19:38.218Z",
+  "resolved_at": null,
+  "resolved_reason": null
+}

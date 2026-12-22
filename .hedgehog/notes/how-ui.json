@@ -1,0 +1,10 @@
+{
+  "task": "HOW-UI",
+  "notes": [
+    {
+      "kind": "decision",
+      "note": "Retired by the user (minimalism): the How it works section and the 'No Gleam yet' link are removed (commit 'refactor: drop the How it works section'); app.json no longer lists 'how'. Its intent stays complete in the graph only because Hedgehog has no command to retire a finished intent. Do not rebuild it.",
+      "logged_at": "2026-12-22T07:19:37.907Z"
+    }
+  ]
+}

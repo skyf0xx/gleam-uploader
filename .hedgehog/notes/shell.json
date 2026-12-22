@@ -25,6 +25,11 @@
       "kind": "decision",
       "note": "Fonts self-hosted in src/styles/fonts (Plus Jakarta Sans + JetBrains Mono variable woff2, ~68 KB). Fixed light palette, no dark scheme. Internal links are relative (head script sets <base>; pages are flat files).",
       "logged_at": "2026-12-22T06:56:08.218Z"
+    },
+    {
+      "kind": "decision",
+      "note": "Footer removed (no build number, no visible llms.txt link; the <link rel=alternate> in <head> still points agents at llms.txt).",
+      "logged_at": "2026-12-22T07:19:38.062Z"
     }
   ]
 }
