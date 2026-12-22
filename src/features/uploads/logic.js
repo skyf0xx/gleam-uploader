@@ -181,6 +181,17 @@ export function hasThumb(item) {
   return item.type?.startsWith("image/") && item.size != null && item.size <= THUMB_MAX;
 }
 
+// Rows whose title or file name contains every word of the query, case ignored.
+export const SEARCH_FROM = 16;
+export function filterItems(items, query) {
+  const words = query.toLowerCase().split(/\s+/).filter(Boolean);
+  if (!words.length) return items;
+  return items.filter((i) => {
+    const text = `${i.label} ${i.fileName}`.toLowerCase();
+    return words.every((w) => text.includes(w));
+  });
+}
+
 // <offset>.arweave.net forms, shortest first: ceil(offset / 10^n) with a unit suffix, valid only inside the item's bytes.
 const UNITS = [["y", 24], ["z", 21], ["e", 18], ["p", 15], ["t", 12], ["g", 9], ["m", 6], ["k", 3]];
 export function shortForms(offset, size) {

@@ -1,6 +1,6 @@
 // The query, the checked parse, the row fields and the paging store with a fake arweave.net.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { APP_NAME, GRAPHQL, PAGE_SIZE, buildQuery, fileKind, formatDate, formatFull, groupItems, hasThumb, groupLabel, parsePage, pendingNote, rowTime, summarize, shortForms, shortHost, timeAgo, titleOf, toItem } from "./logic.js";
+import { APP_NAME, GRAPHQL, PAGE_SIZE, buildQuery, fileKind, filterItems, formatDate, formatFull, groupItems, hasThumb, groupLabel, parsePage, pendingNote, rowTime, summarize, shortForms, shortHost, timeAgo, titleOf, toItem } from "./logic.js";
 import { fetchPage, useUploads } from "./store.js";
 
 const OWNER = "a".repeat(43);
@@ -152,6 +152,22 @@ describe("file tiles", () => {
     expect(hasThumb({ type: "image/png", size: 2_000_000 })).toBe(false);
     expect(hasThumb({ type: "image/png", size: null })).toBe(false);
     expect(hasThumb({ type: "application/pdf", size: 10 })).toBe(false);
+  });
+});
+
+describe("search", () => {
+  const rows = [
+    { id: "1", label: "Gleam logo", fileName: "gleam.svg" },
+    { id: "2", label: "AJ Digital Camera", fileName: "AJ_Digital_Camera.svg" },
+    { id: "3", label: "notes.txt", fileName: "notes.txt" },
+  ];
+  it("matches every word against the title and file name, case ignored", () => {
+    expect(filterItems(rows, "SVG").map((i) => i.id)).toEqual(["1", "2"]);
+    expect(filterItems(rows, " digital  camera ").map((i) => i.id)).toEqual(["2"]);
+    expect(filterItems(rows, "gleam camera")).toEqual([]);
+  });
+  it("returns every row for a blank query", () => {
+    expect(filterItems(rows, "  ")).toBe(rows);
   });
 });
 

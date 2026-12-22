@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { useMounted } from "../../lib/mounted.js";
 import { formatSize, shortAddress } from "../upload/logic.js";
 import { useWallet } from "../upload/wallet.js";
-import { PAGE_SIZE, fileKind, formatDate, formatFull, groupItems, hasThumb, pendingNote, rowTime, shortHost, summarize } from "./logic.js";
+import { PAGE_SIZE, SEARCH_FROM, fileKind, filterItems, formatDate, formatFull, groupItems, hasThumb, pendingNote, rowTime, shortHost, summarize } from "./logic.js";
 import { useUploads } from "./store.js";
 
 // The header button belongs to the layout; this island connects it and shows the short address.
@@ -120,8 +120,20 @@ function Row({ item, label, now }) {
   );
 }
 
+// Filters the loaded rows by name; with more pages unread, says the search covers only what's loaded.
+function Search({ query, setQuery, shown, total, hasNext }) {
+  const active = query.trim() !== "";
+  return (
+    <div className="search">
+      <label className="sr-only" htmlFor="uploads-search">Search uploads by name</label>
+      <input id="uploads-search" type="search" placeholder="Search by name" value={query} onChange={(e) => setQuery(e.target.value)} autoComplete="off" />
+      <p className="search-note" role="status">{active ? `${shown} of ${total}${hasNext ? " loaded" : ""} match` : hasNext ? `Searches the ${total} loaded so far` : ""}</p>
+    </div>
+  );
+}
+
 // The totals line, then one card with a labelled section per day.
-function List({ items, hasNext, now }) {
+function List({ items, shown, query, hasNext, now }) {
   const sum = summarize(items);
   const parts = [`${sum.count}${hasNext ? "+" : ""} ${sum.count === 1 && !hasNext ? "file" : "files"}`];
   if (!hasNext) parts.push(formatSize(sum.bytes));
@@ -129,8 +141,9 @@ function List({ items, hasNext, now }) {
   return (
     <>
       <p className="summary">{parts.join(" · ")}</p>
-      <div className="card">
-        {groupItems(items, now).map((g, n) => (
+      {shown.length === 0 && <p className="status">No uploads match “{query.trim()}”.</p>}
+      {shown.length > 0 && <div className="card">
+        {groupItems(shown, now).map((g, n) => (
           <section key={g.label} aria-labelledby={`uploads-group-${n}`}>
             <h2 className="group" id={`uploads-group-${n}`}>{g.label}</h2>
             <ul className="entries">
@@ -138,7 +151,7 @@ function List({ items, hasNext, now }) {
             </ul>
           </section>
         ))}
-      </div>
+      </div>}
     </>
   );
 }
@@ -168,6 +181,7 @@ export default function Uploads() {
   const { items, status, error, hasNext, more, retry } = useUploads();
   useHeader(() => setRestored(true));
   const now = usePoll(items.some((i) => i.pending));
+  const [query, setQuery] = useState("");
 
   const { address } = wallet;
   const connected = wallet.status === "connected" && !!address;
@@ -206,7 +220,8 @@ export default function Uploads() {
         </p>
       )}
       {empty && <p>No uploads yet. <a href="./">Upload a file</a></p>}
-      {items.length > 0 && <List items={items} hasNext={hasNext} now={now} />}
+      {(items.length >= SEARCH_FROM || query) && <Search query={query} setQuery={setQuery} shown={filterItems(items, query).length} total={items.length} hasNext={hasNext} />}
+      {items.length > 0 && <List items={items} shown={filterItems(items, query)} query={query} hasNext={hasNext} now={now} />}
       {items.length > 0 && hasNext && (
         <div className="more">
           <button type="button" onClick={more} disabled={status === "more"}>{status === "more" ? "Loading…" : `Load ${PAGE_SIZE} more`}</button>
