@@ -1,0 +1,8 @@
+{
+  "id": "uploads",
+  "goal": "Show a connected Gleam wallet its past uploads, read from Arweave itself with nothing stored by the app",
+  "outcome": "A /uploads page island listing the wallet's uploads (name, size, type, when, pending or confirmed) with open links and copy-ID buttons",
+  "priority": 100,
+  "requirements": [],
+  "depends_on": []
+}

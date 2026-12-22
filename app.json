@@ -1,0 +1,22 @@
+{
+  "name": "Gleam Upload",
+  "description": "Put files on Arweave forever. Free up to 100 KB, signed with Gleam.",
+  "shape": "frontend",
+  "credit": true,
+  "features": {
+    "upload": {
+      "kind": "local",
+      "title": "Upload",
+      "index": true
+    },
+    "how": {
+      "kind": "page",
+      "title": "How it works",
+      "index": true
+    },
+    "uploads": {
+      "kind": "local",
+      "title": "My uploads"
+    }
+  }
+}

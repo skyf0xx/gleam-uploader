@@ -1,0 +1,8 @@
+{
+  "id": "how",
+  "goal": "Explain in three points what the uploader does: free vs paid, permanence, Gleam-only signing",
+  "outcome": "A static How it works section on the landing page below the uploader, with a get-Gleam link for visitors without the wallet",
+  "priority": 100,
+  "requirements": [],
+  "depends_on": []
+}

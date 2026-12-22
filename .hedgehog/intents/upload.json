@@ -1,0 +1,8 @@
+{
+  "id": "upload",
+  "goal": "Let a Gleam user drop several files and put them on Arweave forever: free up to 100 KB each via up.arweave.net, larger files paid in AR as L1 transactions, signed only through window.gleam",
+  "outcome": "The landing page's uploader island: file list with per-file free/price, optional title, Advanced drawer (custom tags, license), review with totals and a permanence warning, Connect Gleam, one signing round for free files and one for paid, per-file progress, permanent links with copy, and an unconfirmed-upload warning against paying twice",
+  "priority": 100,
+  "requirements": [],
+  "depends_on": []
+}
