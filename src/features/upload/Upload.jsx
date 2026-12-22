@@ -369,9 +369,9 @@ export default function Upload() {
           <p>{approval.heading}</p>
           <ul className="approvals">{approval.steps.map((t) => <li key={t}>{t}</li>)}</ul>
           <p className="warn-box"><strong>Uploads are public and permanent.</strong></p>
-          <div className="row">
-            <button type="button" className="btn-primary" onClick={confirm}>Sign and upload</button>
+          <div className="row review-actions">
             <button type="button" onClick={() => setReviewing(false)}>Back</button>
+            <button type="button" className="btn-primary" onClick={confirm}>Sign and upload</button>
           </div>
         </section>
       )}
