@@ -1,0 +1,207 @@
+// The query, the checked parse, the row fields and the paging store with a fake arweave.net.
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { APP_NAME, GRAPHQL, PAGE_SIZE, buildQuery, formatDate, parsePage, titleOf, toItem } from "./logic.js";
+import { fetchPage, useUploads } from "./store.js";
+
+const OWNER = "a".repeat(43);
+const OTHER = "b".repeat(43);
+
+const node = (id, over = {}) => ({
+  id,
+  data: { size: "1234" },
+  tags: [
+    { name: "App-Name", value: "Gleam Upload" },
+    { name: "File-Name", value: `${id}.png` },
+    { name: "Title", value: `Title ${id}` },
+    { name: "Unix-Time", value: "1700000000" },
+  ],
+  block: { timestamp: 1700000500, height: 100 },
+  bundledIn: null,
+  ...over,
+});
+const page = (nodes, hasNextPage = false) => ({
+  data: { transactions: { pageInfo: { hasNextPage }, edges: nodes.map((n) => ({ cursor: `c-${n.id}`, node: n })) } },
+});
+const reply = (body, status = 200) => ({ ok: status < 400, status, json: async () => body });
+
+describe("buildQuery", () => {
+  it("asks for this owner's Gleam Upload items, newest block first", () => {
+    const q = buildQuery(OWNER);
+    expect(q.variables).toEqual({ owner: OWNER, app: APP_NAME, first: PAGE_SIZE, after: null });
+    expect(APP_NAME).toBe("Gleam Upload");
+    expect(PAGE_SIZE).toBe(20);
+    expect(q.query).toContain("owners: [$owner]");
+    expect(q.query).toContain('name: "App-Name", values: [$app]');
+    expect(q.query).toContain("sort: HEIGHT_DESC");
+    expect(q.query).toContain("bundledIn { id }");
+    expect(q.query).toContain("hasNextPage");
+  });
+  it("carries the cursor of the page before", () => {
+    expect(buildQuery(OWNER, "c-9").variables.after).toBe("c-9");
+  });
+  it("refuses a missing address", () => {
+    expect(() => buildQuery("")).toThrow(/address/);
+    expect(() => buildQuery(null)).toThrow(/address/);
+  });
+});
+
+describe("parsePage", () => {
+  it("maps tags to title, file name and time", () => {
+    const { items, hasNext, cursor } = parsePage(page([node("x1"), node("x2")], true));
+    expect(items).toHaveLength(2);
+    expect(items[0]).toMatchObject({ id: "x1", title: "Title x1", fileName: "x1.png", label: "Title x1", size: 1234, time: 1700000500, pending: false, bundle: null });
+    expect(hasNext).toBe(true);
+    expect(cursor).toBe("c-x2");
+  });
+  it("marks an item with no block as pending and uses its Unix-Time tag", () => {
+    const [item] = parsePage(page([node("p", { block: null })])).items;
+    expect(item.pending).toBe(true);
+    expect(item.time).toBe(1700000000);
+  });
+  it("keeps the bundle of a paid item", () => {
+    const [item] = parsePage(page([node("b", { bundledIn: { id: "bundle1" } })])).items;
+    expect(item.bundle).toBe("bundle1");
+  });
+  it("has no time when a pending item carries a bad Unix-Time", () => {
+    const tags = [{ name: "Unix-Time", value: "soon" }];
+    expect(toItem(node("t", { block: null, tags })).time).toBeNull();
+  });
+  it("accepts an empty page with no cursor", () => {
+    expect(parsePage(page([]))).toEqual({ items: [], hasNext: false, cursor: null });
+  });
+  it("reports a GraphQL error", () => {
+    expect(() => parsePage({ errors: [{ message: "rate limited" }] })).toThrow(/rate limited/);
+  });
+  it.each([
+    ["null", null],
+    ["a string", "<html>"],
+    ["no data", {}],
+    ["no pageInfo", { data: { transactions: { edges: [] } } }],
+    ["a node with no id", page([{ ...node("x"), id: undefined }])],
+    ["tags that aren't a list", page([{ ...node("x"), tags: "no" }])],
+    ["a negative size", page([node("x", { data: { size: "-5" } })])],
+  ])("rejects a malformed response: %s", (_, raw) => {
+    expect(() => parsePage(raw)).toThrow();
+  });
+});
+
+describe("row fields", () => {
+  it("falls back from Title to File-Name to the id", () => {
+    expect(titleOf({ title: "T", fileName: "f.txt", id: "i" })).toBe("T");
+    expect(titleOf({ title: "", fileName: "f.txt", id: "i" })).toBe("f.txt");
+    expect(titleOf({ title: "", fileName: "", id: "i" })).toBe("i");
+  });
+  it("applies the chain to parsed nodes, ignoring blank tags", () => {
+    const named = toItem(node("n", { tags: [{ name: "Title", value: "  " }, { name: "File-Name", value: "doc.pdf" }] }));
+    expect(named.label).toBe("doc.pdf");
+    expect(toItem(node("bare", { tags: [] })).label).toBe("bare");
+  });
+  it("formats the date in UTC, empty when unknown", () => {
+    expect(formatDate(1700000500)).toBe("2023-11-14");
+    expect(formatDate(null)).toBe("");
+  });
+  it("has no size when the node lacks data", () => {
+    expect(toItem(node("s", { data: null })).size).toBeNull();
+  });
+});
+
+describe("fetchPage", () => {
+  afterEach(() => vi.unstubAllGlobals());
+  it("posts the query as JSON to the GraphQL endpoint", async () => {
+    const fake = vi.fn(async () => reply(page([node("a")])));
+    vi.stubGlobal("fetch", fake);
+    await fetchPage(OWNER, "c-1");
+    const [url, init] = fake.mock.calls[0];
+    expect(url).toBe(GRAPHQL);
+    expect(init.method).toBe("POST");
+    expect(JSON.parse(init.body).variables).toMatchObject({ owner: OWNER, after: "c-1" });
+  });
+  it("fails loudly on a bad status, a network error and a body that isn't JSON", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => reply({}, 503)));
+    await expect(fetchPage(OWNER, null)).rejects.toThrow(/503/);
+    vi.stubGlobal("fetch", vi.fn(async () => { throw new Error("offline"); }));
+    await expect(fetchPage(OWNER, null)).rejects.toThrow(/Couldn't reach arweave.net: offline/);
+    vi.stubGlobal("fetch", vi.fn(async () => ({ ok: true, status: 200, json: async () => { throw new SyntaxError("x"); } })));
+    await expect(fetchPage(OWNER, null)).rejects.toThrow(/unexpected/);
+  });
+});
+
+describe("uploads store", () => {
+  beforeEach(() => useUploads.getState().reset());
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("loads the first page", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => reply(page([node("a"), node("b")], true))));
+    const p = useUploads.getState().load(OWNER);
+    expect(useUploads.getState().status).toBe("loading");
+    await p;
+    const s = useUploads.getState();
+    expect(s.status).toBe("loaded");
+    expect(s.items.map((i) => i.id)).toEqual(["a", "b"]);
+    expect(s.hasNext).toBe(true);
+  });
+
+  it("appends the next page using the last cursor", async () => {
+    const fake = vi.fn()
+      .mockResolvedValueOnce(reply(page([node("a"), node("b")], true)))
+      .mockResolvedValueOnce(reply(page([node("c")], false)));
+    vi.stubGlobal("fetch", fake);
+    await useUploads.getState().load(OWNER);
+    await useUploads.getState().more();
+    expect(JSON.parse(fake.mock.calls[1][1].body).variables.after).toBe("c-b");
+    const s = useUploads.getState();
+    expect(s.items.map((i) => i.id)).toEqual(["a", "b", "c"]);
+    expect(s.hasNext).toBe(false);
+    await s.more();
+    expect(fake).toHaveBeenCalledTimes(2);
+  });
+
+  it("shows an error, never an empty list, and retries the first page", async () => {
+    const fake = vi.fn().mockResolvedValueOnce(reply({}, 500)).mockResolvedValueOnce(reply(page([node("a")])));
+    vi.stubGlobal("fetch", fake);
+    await useUploads.getState().load(OWNER);
+    expect(useUploads.getState()).toMatchObject({ status: "error", items: [] });
+    expect(useUploads.getState().error).toMatch(/500/);
+    await useUploads.getState().retry();
+    expect(useUploads.getState()).toMatchObject({ status: "loaded", error: "" });
+    expect(useUploads.getState().items).toHaveLength(1);
+  });
+
+  it("keeps the loaded rows when a later page fails, and retries that page", async () => {
+    const fake = vi.fn()
+      .mockResolvedValueOnce(reply(page([node("a")], true)))
+      .mockRejectedValueOnce(new Error("offline"))
+      .mockResolvedValueOnce(reply(page([node("b")])));
+    vi.stubGlobal("fetch", fake);
+    await useUploads.getState().load(OWNER);
+    await useUploads.getState().more();
+    expect(useUploads.getState()).toMatchObject({ status: "error" });
+    expect(useUploads.getState().items).toHaveLength(1);
+    await useUploads.getState().retry();
+    expect(useUploads.getState().items.map((i) => i.id)).toEqual(["a", "b"]);
+  });
+
+  it("resets for a new address and drops a late answer for the old one", async () => {
+    let release;
+    const slow = new Promise((r) => (release = r));
+    const fake = vi.fn()
+      .mockImplementationOnce(async () => { await slow; return reply(page([node("old")])); })
+      .mockResolvedValueOnce(reply(page([node("new")])));
+    vi.stubGlobal("fetch", fake);
+    const first = useUploads.getState().load(OWNER);
+    await useUploads.getState().load(OTHER);
+    release();
+    await first;
+    const s = useUploads.getState();
+    expect(s.address).toBe(OTHER);
+    expect(s.items.map((i) => i.id)).toEqual(["new"]);
+    expect(JSON.parse(fake.mock.calls[1][1].body).variables.owner).toBe(OTHER);
+  });
+
+  it("clears everything on reset", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => reply(page([node("a")]))));
+    await useUploads.getState().load(OWNER);
+    useUploads.getState().reset();
+    expect(useUploads.getState()).toMatchObject({ address: null, items: [], status: "idle" });
+  });
+});

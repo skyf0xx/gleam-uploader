@@ -1,0 +1,22 @@
+---
+// The My uploads section: the heading and the island.
+import Uploads from "./Uploads.jsx";
+---
+<section data-feature="uploads" aria-labelledby="uploads-title">
+  <h1 id="uploads-title">My uploads</h1>
+  <Uploads client:load />
+  <noscript><p>My uploads needs JavaScript and the Gleam wallet.</p></noscript>
+</section>
+<style is:global>
+  [data-feature="uploads"] h1 { font-size: clamp(1.75rem, 1.2rem + 2.2vw, 2.5rem); margin-bottom: 1.5rem; }
+  [data-feature="uploads"] .uploads { min-height: 8rem; }
+  [data-feature="uploads"] .bands { margin-inline: calc(50% - 50vw); }
+  [data-feature="uploads"] .band { padding-inline: max(1.25rem, calc(50vw - var(--wrap) / 2 + 1.25rem)); }
+  body:has([data-feature="uploads"]) { overflow-x: clip; }
+  [data-feature="uploads"] .info { flex: 1 1 14rem; min-width: 0; display: flex; flex-direction: column; }
+  [data-feature="uploads"] .title { font-weight: 800; overflow-wrap: anywhere; }
+  [data-feature="uploads"] .file { font-size: 0.9rem; font-weight: 500; overflow-wrap: anywhere; }
+  [data-feature="uploads"] .row-links { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+  [data-feature="uploads"] .row-links .pill { min-height: 44px; display: inline-flex; align-items: center; border: 2px solid var(--ink); text-decoration: none; cursor: pointer; }
+  [data-feature="uploads"] .more { display: flex; justify-content: center; padding-top: 1.5rem; }
+</style>

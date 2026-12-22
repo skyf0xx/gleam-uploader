@@ -1,0 +1,128 @@
+// My uploads: the connected wallet's files, read from arweave.net.
+import { useEffect, useState } from "react";
+import { useMounted } from "../../lib/mounted.js";
+import { formatSize, shortAddress } from "../upload/logic.js";
+import { useWallet } from "../upload/wallet.js";
+import { formatDate } from "./logic.js";
+import { useUploads } from "./store.js";
+
+// The header button belongs to the layout; this island connects it and shows the short address.
+function useHeader(onRestored) {
+  useEffect(() => {
+    const btn = document.querySelector("[data-connect]");
+    if (!btn) return;
+    const onClick = () => {
+      if (useWallet.getState().status !== "connected") useWallet.getState().connect();
+    };
+    const paint = (s) => {
+      btn.textContent = s.status === "connected" ? shortAddress(s.address) : s.status === "connecting" ? "Connecting…" : "Connect Gleam";
+      btn.title = s.address ?? "";
+      const link = document.querySelector("[data-uploads-link]");
+      if (link) link.hidden = s.status !== "connected";
+    };
+    btn.addEventListener("click", onClick);
+    const restore = () => useWallet.getState().restore();
+    restore().finally(onRestored);
+    const onFocus = () => useWallet.getState().refresh();
+    addEventListener("gleamWalletLoaded", restore);
+    addEventListener("focus", onFocus);
+    paint(useWallet.getState());
+    const off = useWallet.subscribe(paint);
+    return () => {
+      btn.removeEventListener("click", onClick);
+      removeEventListener("gleamWalletLoaded", restore);
+      removeEventListener("focus", onFocus);
+      off();
+    };
+  }, []);
+}
+
+function Row({ item, copied, onCopy }) {
+  const date = formatDate(item.time);
+  const name = item.fileName && item.fileName !== item.label ? item.fileName : "";
+  return (
+    <li className="band">
+      <span className="info">
+        <span className="title">{item.label}</span>
+        {name && <span className="file">{name}</span>}
+      </span>
+      {item.size != null && <span className="size">{formatSize(item.size)}</span>}
+      {date && <span className="size">{date}</span>}
+      {item.pending && <span className="pill">Pending</span>}
+      <span className="row-links">
+        <a className="pill" href={`https://arweave.net/${item.id}`} target="_blank" rel="noopener noreferrer">Open<span className="sr-only"> {item.label} (opens in a new tab)</span></a>
+        <button type="button" className="pill" onClick={() => onCopy(item.id)} aria-label={`Copy ID of ${item.label}`}>{copied?.id === item.id ? copied.text : "Copy ID"}</button>
+      </span>
+    </li>
+  );
+}
+
+export default function Uploads() {
+  const mounted = useMounted();
+  const [restored, setRestored] = useState(false);
+  const [copied, setCopied] = useState(null);
+  const wallet = useWallet();
+  const { items, status, error, hasNext, more, retry } = useUploads();
+  useHeader(() => setRestored(true));
+
+  const { address } = wallet;
+  const connected = wallet.status === "connected" && !!address;
+  useEffect(() => {
+    if (connected) {
+      if (useUploads.getState().address !== address) useUploads.getState().load(address);
+    } else {
+      useUploads.getState().reset();
+    }
+  }, [connected, address]);
+
+  const copy = async (id) => {
+    let text = "Copied";
+    try {
+      await navigator.clipboard.writeText(id);
+    } catch {
+      text = "Couldn't copy";
+    }
+    setCopied({ id, text });
+    setTimeout(() => setCopied((c) => (c?.id === id ? null : c)), 2000);
+  };
+
+  if (!mounted || !restored) return <div className="uploads" />;
+
+  if (!connected) {
+    const failed = wallet.status === "missing" || wallet.status === "error";
+    return (
+      <div className="uploads">
+        {failed ? <p className="status bad">{wallet.error}</p> : <p>Connect Gleam to see your uploads.</p>}
+        {wallet.status !== "missing" && (
+          <button type="button" className="primary" onClick={() => useWallet.getState().connect()} disabled={wallet.status === "connecting"}>
+            {wallet.status === "connecting" ? "Connecting…" : "Connect Gleam"}
+          </button>
+        )}
+      </div>
+    );
+  }
+
+  const failed = status === "error";
+  const empty = status === "loaded" && items.length === 0;
+  return (
+    <div className="uploads">
+      {(status === "loading" || status === "idle") && <p className="status" role="status">Loading…</p>}
+      {failed && (
+        <p className="status bad" role="alert">
+          {error} <button type="button" className="link" onClick={retry}>Retry</button>
+        </p>
+      )}
+      {empty && <p>No uploads yet. <a href="./">Upload a file</a></p>}
+      {items.length > 0 && (
+        <ul className="bands">
+          {items.map((item) => <Row key={item.id} item={item} copied={copied} onCopy={copy} />)}
+        </ul>
+      )}
+      {items.length > 0 && hasNext && (
+        <div className="more">
+          <button type="button" onClick={more} disabled={status === "more"}>{status === "more" ? "Loading…" : "Load more"}</button>
+        </div>
+      )}
+    </div>
+  );
+}
