@@ -1,0 +1,7 @@
+{
+  "task": null,
+  "note": "Follow-up to #6: a plain 'do it all' on a list of UI improvements to an existing feature stalled the agent and forced a routing question, because hedgehog-daily called it change-work and permaweb-os-app had no change-work route for an existing feature. The user's request should have been enough to proceed. Suggestions: (1) let an intent extend an existing module, e.g. 'hedgehog intent add --id uploads-v2 --extends uploads', so 'plan' compiles new ui/process tasks over that module's existing scope globs; (2) add an 'extension' exit to hedgehog-daily: when every file sits in an existing feature's layer scopes, run it as an ordered series of one-layer tweaks (process before ui, each verified and committed) without asking; (3) judge 'introduces a capability' by new files or modules, not new behavior inside existing files, otherwise almost any UI request on a built feature counts as change-work.",
+  "logged_at": "2026-12-22T12:15:28.986Z",
+  "resolved_at": null,
+  "resolved_reason": null
+}
