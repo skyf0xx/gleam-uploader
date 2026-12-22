@@ -5,6 +5,11 @@
       "kind": "debt",
       "note": "uploads ui: wallet state is useWallet in src/features/upload/wallet.js (address/status/connect/refresh; window.gleam only; missing when window.gleam is absent). The header [data-connect] button and [data-uploads-link] (hidden until connected) are wired only by the upload island; /uploads must wire both itself. Uploads carry tags Content-Type, App-Name 'Gleam Upload', App-Version, Type 'file', File-Name, Title, Unix-Time, optional License (+ UDL Commercial-Use/Derivation): query arweave.net GraphQL by owner + App-Name and show File-Name/Title/size/time. Reuse formatSize/shortAddress/checkLink.",
       "logged_at": "2026-12-22T07:33:06.749Z"
+    },
+    {
+      "kind": "decision",
+      "note": "Every file (free and paid) is an ANS-104 data item signed by the wallet in one batchSignDataItem request; free items go to up.arweave.net, paid items are packed into one binary bundle (Bundle-Format binary, Bundle-Version 2.0.0) in a single L1 tx signed with gleam.sign. So every upload, free or paid, is a data item owned by the wallet with the same tags: My uploads can query GraphQL by owner + App-Name 'Gleam Upload' and treat both alike. Paid rows also carry 'bundle' (the L1 tx id) for status checks.",
+      "logged_at": "2026-12-22T07:53:57.370Z"
     }
   ]
 }
