@@ -75,6 +75,7 @@ export default function Upload() {
   const settled = rows.length > 0 && !ready.length && !active;
   const paidReady = ready.filter((r) => !r.free);
   const total = paidTotal(ready);
+  const approval = approvalText(ready);
   const plan = useMemo(() => planTags(ready, { license, udl, customRows }), [ready, license, udl, customRows]);
   const connected = wallet.status === "connected";
 
@@ -365,7 +366,8 @@ export default function Upload() {
             ))}
             <li className="review-total"><span className="name">Total</span> <span className="mono price">{total.state === "ok" ? formatAr(total.winston) : total.state === "none" ? "0 AR" : total.state === "error" ? "Price unavailable" : "…"}</span></li>
           </ul>
-          <p>{approvalText(ready)}</p>
+          <p>{approval.heading}</p>
+          <ul className="approvals">{approval.steps.map((t) => <li key={t}>{t}</li>)}</ul>
           <p className="warn-box"><strong>Uploads are public and permanent.</strong></p>
           <div className="row">
             <button type="button" className="btn-primary" onClick={confirm}>Sign and upload</button>

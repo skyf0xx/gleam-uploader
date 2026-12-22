@@ -173,9 +173,9 @@ export function tagRowError({ name, value }) {
 // What Gleam will ask: one request signs every file; paid files then need one more, for the transaction that carries them.
 export function approvalText(rows) {
   const paid = rows.filter((r) => !r.free).length;
-  if (!paid) return "Gleam will ask you to approve 1 free request.";
+  if (!paid) return { heading: "Gleam will ask you to approve 1 request:", steps: ["Sign your files."] };
   const up = paid === 1 ? "upload" : "uploads";
-  return `Gleam will ask you to approve 2 requests: 1 to sign your files and 1 to pay for the paid ${up}.`;
+  return { heading: "Gleam will ask you to approve 2 requests:", steps: ["Sign your files.", `Pay for the paid ${up}.`] };
 }
 
 export function cleanCustomTags(rows) {

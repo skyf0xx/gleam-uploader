@@ -438,9 +438,9 @@ describe("review and tag-row wording", () => {
   const f = { free: true };
   const p = { free: false };
   it("says how many Gleam requests to expect", () => {
-    expect(approvalText([f, f])).toBe("Gleam will ask you to approve 1 free request.");
-    expect(approvalText([p])).toBe("Gleam will ask you to approve 2 requests: 1 to sign your files and 1 to pay for the paid upload.");
-    expect(approvalText([f, f, p, p])).toBe("Gleam will ask you to approve 2 requests: 1 to sign your files and 1 to pay for the paid uploads.");
+    expect(approvalText([f, f])).toEqual({ heading: "Gleam will ask you to approve 1 request:", steps: ["Sign your files."] });
+    expect(approvalText([p])).toEqual({ heading: "Gleam will ask you to approve 2 requests:", steps: ["Sign your files.", "Pay for the paid upload."] });
+    expect(approvalText([f, f, p, p])).toEqual({ heading: "Gleam will ask you to approve 2 requests:", steps: ["Sign your files.", "Pay for the paid uploads."] });
   });
   it("ties each tag-row problem to its input", () => {
     expect(tagRowError({ name: "", value: "" })).toBeNull();
