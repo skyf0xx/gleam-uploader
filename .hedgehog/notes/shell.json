@@ -5,6 +5,26 @@
       "kind": "decision",
       "note": "Visual system 'Layers' (approved by user; reference canvas https://claude.ai/artifact/Mqv4nQkG2Gg9foNs9gyBq7, artboard C). Gleam prism palette: ink #0a0a0a, paper #ffffff, sky #e0f2fe (page ground), red #e11d48, violet #7c3aed, blue #0284c7, yellow #facc15, green #16a34a. Type: Plus Jakarta Sans 500/700/800 (headlines 800, -0.03em, line-height 1.04) + JetBrains Mono 500/700 for buttons, sizes and prices. Header: five-bar prism mark + 'Gleam Upload', nav 'My uploads' + black pill 'Connect Gleam' button. Hero on sky ground: h1 'Preserve your files forever.', line 'Give them a permanent home on the Permaweb.', white drop zone with 3px dashed ink border, radius 16px, 'Drop your files here' / 'or click to choose · free up to 100 KB each'. File list = full-width colour bands (one per file, prism colours cycling, height grows with file size), separated by 3px ink rules, each row: bold name, mono size, white pill price ('Free' or 'x AR'), round outlined X remove button (aria-label 'Remove <name> from the list'). Bottom: full-width ink band with totals ('3 files · 2 free · 0.0912 AR'), 'Uploaded files can't be deleted.' and a yellow pill 'Review and sign' button. No layer/geology metaphor in copy. Pill buttons radius 999px; 44px+ targets.",
       "logged_at": "2026-12-22T06:54:33.990Z"
+    },
+    {
+      "kind": "debt",
+      "note": "Header 'Connect Gleam' button ([data-connect] in src/layouts/Base.astro) is inert: the upload ui island must attach the handler and update its label/state honestly once connected; uploads ui needs the same connected state (share it, e.g. via the Zustand store in the upload island's lib).",
+      "logged_at": "2026-12-22T06:56:07.755Z"
+    },
+    {
+      "kind": "debt",
+      "note": "Use the shell's CSS primitives, don't restyle: .dropzone (set data-over=true on drag-over), ul.bands > li.band rows as direct siblings (colours cycle by position), .pill, .btn-remove, .totals, .btn-primary/.btn-dark. On-index sections already sit in .section > .wrap: features supply only heading and content. The uploads page wraps in .wrap.page like 404.",
+      "logged_at": "2026-12-22T06:56:07.909Z"
+    },
+    {
+      "kind": "debt",
+      "note": "ship must create og/og.png (not made in shell).",
+      "logged_at": "2026-12-22T06:56:08.065Z"
+    },
+    {
+      "kind": "decision",
+      "note": "Fonts self-hosted in src/styles/fonts (Plus Jakarta Sans + JetBrains Mono variable woff2, ~68 KB). Fixed light palette, no dark scheme. Internal links are relative (head script sets <base>; pages are flat files).",
+      "logged_at": "2026-12-22T06:56:08.218Z"
     }
   ]
 }
