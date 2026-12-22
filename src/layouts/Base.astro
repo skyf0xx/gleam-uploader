@@ -51,13 +51,22 @@ const og = OG_IMAGE_ID ? sandbox(OG_IMAGE_ID) : null;
 <title>{title}</title>
 <meta name="description" content={description}>
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="icon" href="favicon.ico" sizes="48x48">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="theme-color" content="#e0f2fe">
 <meta property="og:type" content="website">
+<meta property="og:site_name" content="Gleam Upload">
 <meta property="og:title" content={title}>
 <meta property="og:description" content={description}>
 {og && <meta property="og:image" content={og}>}
 {og && <meta property="og:image:width" content="1200">}
 {og && <meta property="og:image:height" content="630">}
+{og && <meta property="og:image:alt" content="Gleam Upload: five colored bars above the line Preserve your files forever.">}
 <meta name="twitter:card" content={og ? "summary_large_image" : "summary"}>
+<meta name="twitter:title" content={title}>
+<meta name="twitter:description" content={description}>
+{og && <meta name="twitter:image" content={og}>}
+{og && <meta name="twitter:image:alt" content="Gleam Upload: five colored bars above the line Preserve your files forever.">}
 <link rel="alternate" type="text/plain" href="llms.txt" title="llms.txt">
 </head>
 <body>
