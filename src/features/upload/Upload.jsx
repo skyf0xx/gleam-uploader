@@ -1,4 +1,4 @@
-// The uploader island: drop files, review, sign in Gleam, upload, copy links.
+// The uploader island: drop files, review, sign in Gleam, upload, open links.
 import { useEffect, useMemo, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { useMounted } from "../../lib/mounted.js";
@@ -17,10 +17,6 @@ function rowStatus(r) {
   if (r.status === "signed") return "Signed, not sent";
   if (r.status === "unconfirmed") return "Not confirmed";
   return LABELS[r.status] ?? "";
-}
-
-function acceptedNote(r) {
-  return r.free ? "Usually served within about 10 seconds." : "The file confirms in about 20 minutes; the link works once it does.";
 }
 
 // The drop zone glides between the centre and the top right when the list fills or empties.
@@ -64,7 +60,6 @@ export default function Upload() {
   const [reviewing, setReviewing] = useState(false);
   const [running, setRunning] = useState(false);
   const [msg, setMsg] = useState("");
-  const [copied, setCopied] = useState("");
   const [balance, setBalance] = useState({ state: "idle" });
   const [installUrl, setInstallUrl] = useState("https://gleamwallet.app/download");
   const input = useRef(null);
@@ -192,16 +187,6 @@ export default function Upload() {
     setMsg([done && `${done} accepted.`, unc && `${unc} not confirmed: check the link before uploading again.`, back && `${back} not uploaded; nothing charged.`].filter(Boolean).join(" ") || "Done.");
   };
 
-  const copy = async (id) => {
-    try {
-      await navigator.clipboard.writeText(id);
-      setCopied(id);
-      setTimeout(() => setCopied((c) => (c === id ? "" : c)), 2000);
-    } catch {
-      setMsg("Couldn't copy. Select the link and copy it by hand.");
-    }
-  };
-
   const everything = mounted ? rows : [];
   const showDrop = !running && !active && !reviewing && !settled;
 
@@ -246,7 +231,6 @@ export default function Upload() {
                 </span>
               )}
               {r.status === "ready" && r.message && <span className="row-note" role="note">{r.message}</span>}
-              {r.status === "accepted" && <span className="row-note">{acceptedNote(r)}</span>}
               {r.status === "signed" && <span className="row-note">{r.message} Id: <code>{r.id}</code></span>}
               {r.status === "unconfirmed" && (
                 <span className="row-note warn">
@@ -256,9 +240,8 @@ export default function Upload() {
               )}
               {hasId(r) && r.status !== "signed" && (
                 <span className="row-links">
-                  <a className="pill" href={`https://arweave.net/${r.id}`} target="_blank" rel="noopener noreferrer">{`arweave.net/${r.id.slice(0, 8)}…`}<span className="sr-only"> (opens in a new tab)</span></a>
-                  <button type="button" className="pill" onClick={() => copy(r.id)} aria-label={`Copy ID of ${r.name}`}>{copied === r.id ? "Copied" : "Copy ID"}</button>
-                  {r.status === "unconfirmed" && <button type="button" className="pill" onClick={() => checkRow(r.key)}>Check link</button>}
+                  <a href={`https://arweave.net/${r.id}`} target="_blank" rel="noopener noreferrer">{`arweave.net/${r.id.slice(0, 8)}…`}<span className="sr-only"> (opens in a new tab)</span></a>
+                  {r.status === "unconfirmed" && <button type="button" className="link" onClick={() => checkRow(r.key)}>Check link</button>}
                 </span>
               )}
             </li>

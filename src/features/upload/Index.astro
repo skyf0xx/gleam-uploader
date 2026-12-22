@@ -59,9 +59,8 @@ import Upload from "./Upload.jsx";
   [data-feature="upload"] .band progress { display: block; width: 100%; height: 10px; margin-top: 0.3rem; }
   [data-feature="upload"] .band .row-note { flex: 1 1 100%; padding: 0.5rem 0.8rem; border-radius: 12px; background: var(--paper); color: var(--ink); font-size: 0.95rem; }
   [data-feature="upload"] .band .row-note.warn { border: 3px solid var(--ink); font-weight: 700; }
-  [data-feature="upload"] .band .row-links { flex: 1 1 100%; display: flex; gap: 0.5rem; flex-wrap: wrap; }
-  [data-feature="upload"] .band .row-links .pill { min-height: 44px; display: inline-flex; align-items: center; border: 2px solid var(--ink); text-decoration: none; }
-  [data-feature="upload"] .band .row-links button.pill { cursor: pointer; }
+  [data-feature="upload"] .band .row-links { flex: 1 1 100%; display: flex; gap: 0.5rem 1.25rem; flex-wrap: wrap; align-items: center; }
+  [data-feature="upload"] .band .row-links a, [data-feature="upload"] .band .row-links button.link { color: inherit; font-family: var(--mono); font-weight: 700; text-decoration: underline; text-underline-offset: 4px; }
   [data-feature="upload"] .advanced { margin-inline: calc(50% - 50vw); padding: 1.25rem max(1.25rem, calc(50vw - var(--wrap) / 2 + 1.25rem)) 1.5rem; background: var(--paper); display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.5rem 2.5rem; align-items: start; }
   [data-feature="upload"] .advanced > p { grid-column: 1 / -1; margin: 0; }
   [data-feature="upload"] .advanced label, [data-feature="upload"] .advanced fieldset { margin: 0; }
