@@ -1,4 +1,4 @@
-Gleam Upload puts files on Arweave. Connect a Gleam wallet, drop one or more
+Gleam Uploader puts files on Arweave. Connect a Gleam wallet, drop one or more
 files and upload them. Files of 100 KB or less upload free through
 up.arweave.net as ANS-104 data items; larger files are packed into one ANS-104
 bundle carried by a single L1 transaction, paid in AR from the wallet. Every signature goes through `window.gleam`. The My uploads
@@ -22,7 +22,7 @@ permanent: nobody can change or delete them. Gleam is the only wallet the site
 signs with (get it at https://gleamwallet.app/download).
 
 My uploads (`uploads`): once Gleam is connected, the page lists every file the
-wallet uploaded with Gleam Upload, newest first, 20 at a time. It asks
+wallet uploaded with Gleam Uploader, newest first, 20 at a time. It asks
 arweave.net GraphQL (https://arweave.net/graphql) for transactions owned by the
 wallet's address with the tag App-Name "Gleam Upload", free and paid alike, and
 reads Title, File-Name, Unix-Time and the block time from each result. A row
