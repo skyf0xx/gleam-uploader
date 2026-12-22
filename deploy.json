@@ -1,24 +1,35 @@
 {
   "og": {
-    "id": "iEFzTuwGkP5ONFdv94TGtKPsXGpJP9Z6LJm0OGpjKdE"
+    "id": "4-eNPuS6puWVeOc_RG8y2pgwAJ5eMqkmHy0RCtI9Sfs"
   },
   "frontend": {
-    "id": "WIQnM0XZWLVzXIM0gWyq8Cda0hTGkGCsBXTCmunzva8",
-    "url": "https://arweave.net/WIQnM0XZWLVzXIM0gWyq8Cda0hTGkGCsBXTCmunzva8",
-    "sandbox": "https://lcccom2f3fmlk424qm2ic3fk6atvvuquy2igblafotbjv2ptxwxq.arweave.net/",
+    "id": "rZc0p2uPusQWC0cnlqYqosnVl6OuBXWhmCpkAV7fleg",
+    "url": "https://arweave.net/rZc0p2uPusQWC0cnlqYqosnVl6OuBXWhmCpkAV7fleg",
+    "sandbox": "https://vwltjj3lr65mifqli4tznjrkule5lf5dvycxlimyfjsacxw7sxua.arweave.net/",
     "files": 19,
     "stored": 217235,
     "pid": null,
-    "build": "4b7fd532aa687037dec802f7aabb1d73b94c3c35904f5831af586ee634eaa375",
-    "at": "2026-12-22T09:46:51.646Z"
+    "build": "fe8f06a2c0ba7e608976ca47eb04fba89f1ee1cdd9c09917e4445b9e8daebee6",
+    "at": "2026-12-22T10:03:34.677Z"
   },
   "reference": {
-    "id": "usFKo2pEqXZVhcyKyurA5kHRI9JFH9DvGi3ciBMybgw",
-    "authority": "weY8dOVhGi9BhGV3B-pkKVWA1ox_n8gzSKOHOJ14uFk",
-    "target": "WIQnM0XZWLVzXIM0gWyq8Cda0hTGkGCsBXTCmunzva8",
-    "timestamp": 1797932811646,
-    "url": "https://arweave.net/usFKo2pEqXZVhcyKyurA5kHRI9JFH9DvGi3ciBMybgw",
-    "sandbox": "https://xlauvi3kisuxmvmfzsfmv2wa4za5ci6siup5b3y2fxoiqezsnyga.arweave.net/",
-    "short": "393451572864k"
-  }
+    "id": "nxOUIfRypJ1X0YRuQmHuPU-NbSTQA_BJzrdrC4Hz6DA",
+    "authority": "-ZG-pCD1fognRszvSfEfu3E2PM3sperNleowSNCyh1c",
+    "target": "rZc0p2uPusQWC0cnlqYqosnVl6OuBXWhmCpkAV7fleg",
+    "timestamp": 1797933814677,
+    "url": "https://arweave.net/nxOUIfRypJ1X0YRuQmHuPU-NbSTQA_BJzrdrC4Hz6DA",
+    "sandbox": "https://t4jziipuoksj2v6rqrxeeypohvhy23je2ab7asoow5vqxapt5aya.arweave.net/",
+    "short": "393451805910k"
+  },
+  "previousReferences": [
+    {
+      "id": "usFKo2pEqXZVhcyKyurA5kHRI9JFH9DvGi3ciBMybgw",
+      "authority": "weY8dOVhGi9BhGV3B-pkKVWA1ox_n8gzSKOHOJ14uFk",
+      "target": "WIQnM0XZWLVzXIM0gWyq8Cda0hTGkGCsBXTCmunzva8",
+      "timestamp": 1797932811646,
+      "url": "https://arweave.net/usFKo2pEqXZVhcyKyurA5kHRI9JFH9DvGi3ciBMybgw",
+      "sandbox": "https://xlauvi3kisuxmvmfzsfmv2wa4za5ci6siup5b3y2fxoiqezsnyga.arweave.net/",
+      "short": "393451572864k"
+    }
+  ]
 }

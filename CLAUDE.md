@@ -150,3 +150,8 @@ it describes.
 
 Clear context with `/clear` at the unit boundaries the
 `hedgehog-orchestrating` skill states.
+
+## Live
+
+- Share link: https://393451805910k.arweave.net/ (always serves the latest deploy)
+- Deploy wallet: -ZG-pC…SNCyh1c (Gleam). Every deploy must be signed by this wallet.
