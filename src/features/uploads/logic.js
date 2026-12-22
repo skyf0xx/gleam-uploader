@@ -192,6 +192,23 @@ export function filterItems(items, query) {
   });
 }
 
+// Repeat uploads of one file (same name and size) folded under the newest, which carries the older ones as `copies`.
+export function collapseCopies(items) {
+  const firsts = new Map();
+  const out = [];
+  for (const item of items) {
+    const key = item.size != null ? `${item.fileName || item.label}|${item.size}` : null;
+    const first = key && firsts.get(key);
+    if (first) first.copies.push(item);
+    else {
+      const row = { ...item, copies: [] };
+      if (key) firsts.set(key, row);
+      out.push(row);
+    }
+  }
+  return out;
+}
+
 // <offset>.arweave.net forms, shortest first: ceil(offset / 10^n) with a unit suffix, valid only inside the item's bytes.
 const UNITS = [["y", 24], ["z", 21], ["e", 18], ["p", 15], ["t", 12], ["g", 9], ["m", 6], ["k", 3]];
 export function shortForms(offset, size) {

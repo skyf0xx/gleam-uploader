@@ -1,6 +1,6 @@
 // The query, the checked parse, the row fields and the paging store with a fake arweave.net.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { APP_NAME, GRAPHQL, PAGE_SIZE, buildQuery, fileKind, filterItems, formatDate, formatFull, groupItems, hasThumb, groupLabel, parsePage, pendingNote, rowTime, summarize, shortForms, shortHost, timeAgo, titleOf, toItem } from "./logic.js";
+import { APP_NAME, GRAPHQL, PAGE_SIZE, buildQuery, collapseCopies, fileKind, filterItems, formatDate, formatFull, groupItems, hasThumb, groupLabel, parsePage, pendingNote, rowTime, summarize, shortForms, shortHost, timeAgo, titleOf, toItem } from "./logic.js";
 import { fetchPage, useUploads } from "./store.js";
 
 const OWNER = "a".repeat(43);
@@ -152,6 +152,25 @@ describe("file tiles", () => {
     expect(hasThumb({ type: "image/png", size: 2_000_000 })).toBe(false);
     expect(hasThumb({ type: "image/png", size: null })).toBe(false);
     expect(hasThumb({ type: "application/pdf", size: 10 })).toBe(false);
+  });
+});
+
+describe("repeat uploads", () => {
+  it("folds same-name, same-size rows under the first, keeping order", () => {
+    const rows = [
+      { id: "1", label: "Gleam", fileName: "gleam.svg", size: 1650 },
+      { id: "2", label: "Camera", fileName: "cam.svg", size: 133000 },
+      { id: "3", label: "Gleam again", fileName: "gleam.svg", size: 1650 },
+      { id: "4", label: "Gleam", fileName: "gleam.svg", size: 1700 },
+      { id: "5", label: "Gleam", fileName: "gleam.svg", size: 1650 },
+    ];
+    const out = collapseCopies(rows);
+    expect(out.map((r) => [r.id, r.copies.map((c) => c.id)])).toEqual([["1", ["3", "5"]], ["2", []], ["4", []]]);
+    expect(rows[0].copies).toBeUndefined();
+  });
+  it("never folds rows with no size", () => {
+    const rows = [{ id: "1", label: "a", fileName: "a", size: null }, { id: "2", label: "a", fileName: "a", size: null }];
+    expect(collapseCopies(rows)).toHaveLength(2);
   });
 });
 

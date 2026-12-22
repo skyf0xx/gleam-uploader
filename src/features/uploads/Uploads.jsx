@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { useMounted } from "../../lib/mounted.js";
 import { formatSize, shortAddress } from "../upload/logic.js";
 import { useWallet } from "../upload/wallet.js";
-import { PAGE_SIZE, SEARCH_FROM, fileKind, filterItems, formatDate, formatFull, groupItems, hasThumb, pendingNote, rowTime, shortHost, summarize } from "./logic.js";
+import { PAGE_SIZE, SEARCH_FROM, collapseCopies, fileKind, filterItems, formatDate, formatFull, groupItems, hasThumb, pendingNote, rowTime, shortHost, summarize } from "./logic.js";
 import { useUploads } from "./store.js";
 
 // The header button belongs to the layout; this island connects it and shows the short address.
@@ -97,11 +97,20 @@ function Row({ item, label, now }) {
   const name = item.fileName && item.fileName !== item.label ? item.fileName : "";
   const host = useShortHost(item.id, item.pending);
   const href = host ? `https://${host}/` : `https://arweave.net/${item.id}`;
+  const [open, setOpen] = useState(false);
+  const copies = item.copies ?? [];
   return (
     <li className="entry">
       <Tile item={item} />
       <span className="info">
-        <a className="title" href={href} target="_blank" rel="noopener noreferrer">{item.label}<span className="sr-only"> (opens in a new tab)</span></a>
+        <span className="title-line">
+          <a className="title" href={href} target="_blank" rel="noopener noreferrer">{item.label}<span className="sr-only"> (opens in a new tab)</span></a>
+          {copies.length > 0 && (
+            <button type="button" className="copies-btn" aria-expanded={open} aria-controls={`copies-${item.id}`} onClick={() => setOpen(!open)}>
+              ×{copies.length + 1}<span className="sr-only"> uploads of this file: {open ? "hide" : "show"} the older ones</span>
+            </button>
+          )}
+        </span>
         {name && <span className="file">{name}</span>}
       </span>
       <span className="meta">
@@ -116,6 +125,24 @@ function Row({ item, label, now }) {
         <span className="where">{host ?? `arweave.net/${item.id.slice(0, 8)}…`}</span>
       )}
       </span>
+      {open && (
+        <ul className="copies" id={`copies-${item.id}`}>
+          {copies.map((c) => <Copy key={c.id} item={c} />)}
+        </ul>
+      )}
+    </li>
+  );
+}
+
+// An older upload of the same file: when, and its own link.
+function Copy({ item }) {
+  const host = useShortHost(item.id, item.pending);
+  const href = host ? `https://${host}/` : `https://arweave.net/${item.id}`;
+  return (
+    <li>
+      <span className="when">{formatFull(item.time) || "Undated"}</span>
+      {item.pending && <span className="pill">Pending</span>}
+      <a href={href} target="_blank" rel="noopener noreferrer">{host ?? `arweave.net/${item.id.slice(0, 8)}…`}<span className="sr-only"> (opens in a new tab)</span></a>
     </li>
   );
 }
@@ -143,7 +170,7 @@ function List({ items, shown, query, hasNext, now }) {
       <p className="summary">{parts.join(" · ")}</p>
       {shown.length === 0 && <p className="status">No uploads match “{query.trim()}”.</p>}
       {shown.length > 0 && <div className="card">
-        {groupItems(shown, now).map((g, n) => (
+        {groupItems(collapseCopies(shown), now).map((g, n) => (
           <section key={g.label} aria-labelledby={`uploads-group-${n}`}>
             <h2 className="group" id={`uploads-group-${n}`}>{g.label}</h2>
             <ul className="entries">
