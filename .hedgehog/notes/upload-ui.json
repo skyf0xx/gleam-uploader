@@ -1,0 +1,10 @@
+{
+  "task": "UPLOAD-UI",
+  "notes": [
+    {
+      "kind": "debt",
+      "note": "uploads ui: wallet state is useWallet in src/features/upload/wallet.js (address/status/connect/refresh; window.gleam only; missing when window.gleam is absent). The header [data-connect] button and [data-uploads-link] (hidden until connected) are wired only by the upload island; /uploads must wire both itself. Uploads carry tags Content-Type, App-Name 'Gleam Upload', App-Version, Type 'file', File-Name, Title, Unix-Time, optional License (+ UDL Commercial-Use/Derivation): query arweave.net GraphQL by owner + App-Name and show File-Name/Title/size/time. Reuse formatSize/shortAddress/checkLink.",
+      "logged_at": "2026-12-22T07:33:06.749Z"
+    }
+  ]
+}
