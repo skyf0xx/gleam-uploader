@@ -1,0 +1,32 @@
+---
+// The landing page. Real content belongs in the HTML (crawlers, link previews
+// and agents read it); interactive parts are islands with a build-time snapshot.
+// Features added with --on-index render here as sections, in app.json order,
+// from src/features/<name>/Index.astro.
+import Base from "../layouts/Base.astro";
+import Credit from "../components/Credit.astro";
+import app from "../../app.json";
+
+const found = import.meta.glob("../features/*/Index.astro", { eager: true });
+const sections = Object.entries(app.features)
+  .filter(([, f]) => f.index)
+  .map(([name]) => found[`../features/${name}/Index.astro`]?.default)
+  .filter(Boolean);
+---
+<Base title="Gleam Upload" description="Put files on Arweave forever. Free up to 100 KB, signed with Gleam.">
+  <section class="hero">
+    <div class="wrap">
+      <h1>Preserve your files forever.</h1>
+      <p>Give them a permanent home on the Permaweb.</p>
+    </div>
+  </section>
+  {sections.map((Section) => <div class="section"><div class="wrap"><Section /></div></div>)}
+  <div class="wrap">
+    <nav class="sections" aria-label="Sections">
+      <ul class="links">
+        <!-- feature links: one per feature page -->
+      </ul>
+    </nav>
+    <Credit />
+  </div>
+</Base>

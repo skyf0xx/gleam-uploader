@@ -1,0 +1,81 @@
+---
+// Page shell. The build (tools/lib/astro.mjs) inserts the CSP meta tag right
+// after <meta charset> with a hash of every inline script on the page.
+import "../styles/global.css";
+import { BUILD, OG_IMAGE_ID } from "../lib/site.js";
+const { title, description } = Astro.props;
+// arweave.net answers /<id> with a 302 to the id's sandbox host; crawlers get
+// the image in one request from the sandbox URL.
+const sandbox = (id) => {
+  const A = "abcdefghijklmnopqrstuvwxyz234567";
+  let bits = 0, v = 0, out = "";
+  for (const x of Buffer.from(id, "base64url")) {
+    v = (v << 8) | x; bits += 8;
+    while (bits >= 5) { out += A[(v >>> (bits - 5)) & 31]; bits -= 5; }
+  }
+  if (bits) out += A[(v << (5 - bits)) & 31];
+  return `https://${out}.arweave.net/${id}`;
+};
+const og = OG_IMAGE_ID ? sandbox(OG_IMAGE_ID) : null;
+---
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script is:inline>
+// Keep first in <head>. Opened as arweave.net/<id>/…, the page would share the
+// arweave.net origin (localStorage, wallet permissions) with every other app:
+// move it to its own sandbox origin, <base32(id)>.arweave.net. Then resolve
+// relative URLs from the manifest root.
+(() => {
+  const seg = location.pathname.split("/")[1] || "";
+  const isId = /^[A-Za-z0-9_-]{43}$/.test(seg);
+  if (isId && location.hostname === "arweave.net") {
+    const bytes = Uint8Array.from(atob(seg.replace(/-/g, "+").replace(/_/g, "/") + "="), (c) => c.charCodeAt(0));
+    const A = "abcdefghijklmnopqrstuvwxyz234567";
+    let bits = 0, v = 0, sb = "";
+    for (const x of bytes) { v = (v << 8) | x; bits += 8; while (bits >= 5) { sb += A[(v >>> (bits - 5)) & 31]; bits -= 5; } }
+    if (bits) sb += A[(v << (5 - bits)) & 31];
+    location.replace(`https://${sb}.arweave.net${location.pathname}${location.search}${location.hash}`);
+  }
+  const base = document.createElement("base");
+  base.href = isId ? `/${seg}/` : "/";
+  document.head.appendChild(base);
+  // Every host the app is served from has its own origin: a version link
+  // (<base32(manifest)>), the stable link (<base32(reference)>), the share link
+  // (<offset><unit>) and a linked name. Not arweave.net itself: redirected above.
+  if ("serviceWorker" in navigator && /^[a-z0-9-]+\.arweave\.net$/.test(location.hostname)) navigator.serviceWorker.register("/sw.js", { scope: "/" });
+})();
+</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{title}</title>
+<meta name="description" content={description}>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<meta property="og:type" content="website">
+<meta property="og:title" content={title}>
+<meta property="og:description" content={description}>
+{og && <meta property="og:image" content={og}>}
+{og && <meta property="og:image:width" content="1200">}
+{og && <meta property="og:image:height" content="630">}
+<meta name="twitter:card" content={og ? "summary_large_image" : "summary"}>
+<link rel="alternate" type="text/plain" href="llms.txt" title="llms.txt">
+</head>
+<body>
+<header class="site">
+  <div class="wrap">
+    <a class="brand" href="./">
+      <span class="prism" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+      <span>Gleam Upload</span>
+    </a>
+    <nav aria-label="Main">
+      <a href="uploads">My uploads</a>
+      <button type="button" class="connect" data-connect>Connect Gleam</button>
+    </nav>
+  </div>
+</header>
+<main><slot /></main>
+<footer class="site">
+  <div class="wrap"><p>Build {BUILD} · <a href="llms.txt">llms.txt</a></p></div>
+</footer>
+</body>
+</html>

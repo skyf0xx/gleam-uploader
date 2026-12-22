@@ -1,0 +1,130 @@
+/* Design system: prism palette on a sky ground, ink rules, pill buttons.
+   Plus Jakarta Sans for text, JetBrains Mono for buttons, sizes and prices,
+   both self-hosted. Primitives for the feature layers: .dropzone, .bands,
+   .band, .totals, .pill, .btn-primary, .btn-remove. */
+@font-face { font-family: "Plus Jakarta Sans Variable"; src: url("./fonts/plus-jakarta-sans-latin-wght-normal.woff2") format("woff2"); font-weight: 200 800; font-display: swap; }
+@font-face { font-family: "JetBrains Mono Variable"; src: url("./fonts/jetbrains-mono-latin-wght-normal.woff2") format("woff2"); font-weight: 100 800; font-display: swap; }
+
+:root {
+  --ink: #0a0a0a;
+  --paper: #ffffff;
+  --sky: #e0f2fe;
+  --red: #e11d48;
+  --violet: #7c3aed;
+  --blue: #0284c7;
+  --yellow: #facc15;
+  --green: #16a34a;
+  --muted: #4b5563;
+  --bg: var(--sky);
+  --fg: var(--ink);
+  --accent: var(--violet);
+  --line: var(--ink);
+  --panel: var(--paper);
+  --radius: 16px;
+  --sans: "Plus Jakarta Sans Variable", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --mono: "JetBrains Mono Variable", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  --wrap: 72rem;
+}
+* { box-sizing: border-box; }
+html { background: var(--sky); }
+body { margin: 0; min-height: 100vh; display: flex; flex-direction: column; background: var(--bg); color: var(--fg); font: 500 16px/1.55 var(--sans); }
+main { flex: 1; }
+.wrap { max-width: var(--wrap); margin: 0 auto; padding: 0 1.25rem; }
+h1, h2, h3 { font-weight: 800; letter-spacing: -0.03em; line-height: 1.04; margin: 0; }
+h1 { font-size: clamp(2rem, 1.2rem + 3.6vw, 3.25rem); }
+h2 { font-size: clamp(1.5rem, 1.1rem + 1.8vw, 2.25rem); }
+h3 { font-size: 1.25rem; }
+p { margin: 0 0 1rem; }
+a { color: var(--ink); text-underline-offset: 3px; }
+code { font-family: var(--mono); font-size: 0.9em; word-break: break-all; }
+.muted { color: var(--muted); }
+.mono { font-family: var(--mono); font-weight: 500; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; box-shadow: 0 0 0 6px var(--paper); }
+
+/* Header */
+header.site { background: var(--paper); border-bottom: 3px solid var(--ink); }
+header.site .wrap { display: flex; align-items: center; justify-content: space-between; gap: 1rem; min-height: 4.5rem; flex-wrap: wrap; padding-top: 0.5rem; padding-bottom: 0.5rem; }
+.brand { display: inline-flex; align-items: center; gap: 0.7rem; font-weight: 800; font-size: 1.25rem; letter-spacing: -0.02em; text-decoration: none; min-height: 44px; }
+.prism { display: inline-flex; gap: 2px; height: 28px; }
+.prism i { display: block; width: 6px; height: 100%; }
+.prism i:nth-child(1) { background: var(--red); }
+.prism i:nth-child(2) { background: var(--violet); }
+.prism i:nth-child(3) { background: var(--blue); }
+.prism i:nth-child(4) { background: var(--yellow); }
+.prism i:nth-child(5) { background: var(--green); }
+header.site nav { display: flex; align-items: center; gap: 1.25rem; }
+header.site nav a { display: inline-flex; align-items: center; min-height: 44px; font-weight: 700; }
+
+/* Hero */
+.hero { padding: clamp(2.5rem, 6vw, 4.5rem) 0 clamp(1.5rem, 4vw, 2.5rem); }
+.hero p { margin: 1rem 0 0; font-size: 1.2rem; font-weight: 500; max-width: 38rem; }
+
+/* Buttons */
+button, input, textarea, select { font: inherit; }
+.pill-btn, button { font-family: var(--mono); font-weight: 700; font-size: 15px; min-height: 44px; padding: 0 1.25rem; border-radius: 999px; border: 2px solid var(--ink); background: var(--paper); color: var(--ink); cursor: pointer; }
+button:disabled { opacity: 0.55; cursor: default; }
+.btn-dark, button.connect { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+.btn-primary, button.primary { background: var(--yellow); color: var(--ink); border-color: var(--ink); font-size: 16px; }
+button.link { border: 0; background: none; padding: 0; min-height: 44px; font-family: var(--sans); font-weight: 700; text-decoration: underline; }
+.btn-remove { width: 44px; height: 44px; min-height: 0; padding: 0; border-radius: 50%; border: 2px solid currentColor; background: transparent; color: inherit; font-size: 18px; line-height: 1; display: inline-grid; place-items: center; }
+.band .btn-remove { width: 36px; height: 36px; position: relative; }
+/* The 36px circle keeps a 44px hit area. */
+.band .btn-remove::after { content: ""; position: absolute; inset: -4px; }
+
+/* Forms */
+input, textarea { width: 100%; min-height: 44px; padding: 0.55rem 0.8rem; border-radius: 12px; border: 2px solid var(--ink); background: var(--paper); color: var(--ink); }
+label { display: block; margin: 0.6rem 0; font-weight: 700; }
+
+/* Drop zone */
+.dropzone { display: grid; place-items: center; text-align: center; gap: 0.5rem; padding: 2.5rem 1.25rem; background: var(--paper); border: 3px dashed var(--ink); border-radius: 16px; }
+.dropzone[data-over="true"] { background: var(--yellow); }
+
+/* Colour bands: rows cycle through the prism, separated by 3px ink rules. */
+.bands { list-style: none; margin: 0; padding: 0; border-top: 3px solid var(--ink); }
+.band { display: flex; align-items: center; gap: 0.75rem 1rem; flex-wrap: wrap; padding: 0.9rem 1.25rem; border-bottom: 3px solid var(--ink); color: var(--paper); }
+.band:nth-child(5n+1) { background: var(--red); }
+.band:nth-child(5n+2) { background: var(--violet); }
+.band:nth-child(5n+3) { background: var(--blue); }
+.band:nth-child(5n+4) { background: var(--yellow); color: var(--ink); }
+.band:nth-child(5n+5) { background: var(--green); }
+.band .name { flex: 1 1 10rem; min-width: 0; font-weight: 800; overflow-wrap: anywhere; }
+.band .size { font-family: var(--mono); font-weight: 500; }
+.pill { display: inline-block; padding: 0.2rem 0.8rem; border-radius: 999px; background: var(--paper); color: var(--ink); font-family: var(--mono); font-weight: 700; font-size: 14px; }
+.band .btn-remove { color: inherit; }
+
+/* Bottom band: totals text and the primary action. */
+.totals { display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap; padding: 1.1rem 1.25rem; background: var(--ink); color: var(--paper); font-family: var(--mono); font-weight: 500; }
+.totals strong { font-weight: 700; }
+
+/* Status, notices, review */
+.status { min-height: 1.6em; margin: 0.4rem 0; color: var(--muted); }
+.status.bad { color: #be123c; font-weight: 700; }
+.notice, .review { background: var(--paper); border: 3px solid var(--ink); border-radius: 16px; padding: 0.9rem 1.1rem; margin: 1rem 0; }
+.review dl { margin: 0 0 0.75rem; }
+.review dl div { display: flex; gap: 0.75rem; }
+.review dt { color: var(--muted); min-width: 6rem; }
+.review dd { margin: 0; overflow-wrap: anywhere; }
+.pending { font-style: italic; color: var(--muted); }
+.tier { font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.04em; margin-left: 0.4rem; }
+.row { display: flex; gap: 0.5rem; flex-wrap: wrap; align-items: center; }
+
+/* Feature sections on the landing page */
+.section { padding: clamp(1.5rem, 4vw, 3rem) 0; }
+.section.paper { background: var(--paper); border-top: 3px solid var(--ink); border-bottom: 3px solid var(--ink); }
+.page { padding: clamp(2rem, 5vw, 3.5rem) 0; }
+
+footer.site { padding: 1.5rem 0 2rem; font-size: 0.9rem; color: var(--muted); }
+/* A landing page with no feature pages shows no empty link list. */
+nav.sections:not(:has(li)) { display: none; }
+.devpanel { position: fixed; right: 1rem; bottom: 1rem; max-width: 20rem; background: var(--paper); border: 2px dashed var(--ink); border-radius: 12px; padding: 0.6rem 0.8rem; font-size: 0.85rem; z-index: 10; }
+.devpanel p { margin: 0.4rem 0; }
+.devpanel-open { position: fixed; right: 1rem; bottom: 1rem; z-index: 10; }
+
+@media (max-width: 480px) {
+  .totals { flex-direction: column; align-items: stretch; text-align: center; }
+  .totals button { width: 100%; }
+  header.site nav { gap: 0.75rem; }
+}
+@media (prefers-reduced-motion: no-preference) { button, .band { transition: background-color 0.15s, transform 0.15s; } button:not(:disabled):active { transform: translateY(1px); } }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; scroll-behavior: auto !important; } }
