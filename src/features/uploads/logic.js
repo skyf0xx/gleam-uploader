@@ -152,15 +152,6 @@ export function rowTime(item, label, now = Date.now()) {
   return d.toLocaleDateString(undefined, { month: "short", day: "numeric" });
 }
 
-// Totals for the line above the list.
-export function summarize(items) {
-  return {
-    count: items.length,
-    bytes: items.reduce((n, i) => n + (i.size ?? 0), 0),
-    pending: items.filter((i) => i.pending).length,
-  };
-}
-
 // The file's kind, which colours its tile, and the short label on it: the extension, else the subtype.
 export const THUMB_MAX = 1_000_000;
 export function fileKind(type = "", fileName = "") {

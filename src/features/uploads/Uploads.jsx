@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { useMounted } from "../../lib/mounted.js";
 import { formatSize, shortAddress } from "../upload/logic.js";
 import { useWallet } from "../upload/wallet.js";
-import { PAGE_SIZE, SEARCH_FROM, collapseCopies, fileKind, filterItems, formatDate, formatFull, groupItems, hasThumb, newIds, pendingNote, rowTime, shortHost, summarize } from "./logic.js";
+import { PAGE_SIZE, SEARCH_FROM, collapseCopies, fileKind, filterItems, formatDate, formatFull, groupItems, hasThumb, newIds, pendingNote, rowTime, shortHost } from "./logic.js";
 import { useUploads } from "./store.js";
 
 // The header button belongs to the layout; this island connects it and shows the short address.
@@ -168,15 +168,10 @@ function Search({ query, setQuery, shown, total, hasNext }) {
   );
 }
 
-// The totals line, then one card with a labelled section per day.
-function List({ items, shown, query, hasNext, now, fresh }) {
-  const sum = summarize(items);
-  const parts = [`${sum.count}${hasNext ? "+" : ""} ${sum.count === 1 && !hasNext ? "file" : "files"}`];
-  if (!hasNext) parts.push(formatSize(sum.bytes));
-  if (sum.pending) parts.push(`${sum.pending} pending`);
+// One card with a labelled section per day.
+function List({ shown, query, now, fresh }) {
   return (
     <>
-      <p className="summary">{parts.join(" · ")}</p>
       {shown.length === 0 && <p className="status">No uploads match “{query.trim()}”.</p>}
       {shown.length > 0 && <div className="card">
         {groupItems(collapseCopies(shown), now).map((g, n) => (
@@ -264,7 +259,7 @@ export default function Uploads() {
       {empty && <p>No uploads yet. <a href="./">Upload a file</a></p>}
       {(items.length >= SEARCH_FROM || query) && <Search query={query} setQuery={setQuery} shown={filterItems(items, query).length} total={items.length} hasNext={hasNext} />}
       {status === "loaded" && waiting > 0 && <p className="status" role="status">{waiting === 1 ? "Your new upload shows" : `${waiting} new uploads show`} here once arweave.net lists {waiting === 1 ? "it" : "them"}, usually within a minute.</p>}
-      {items.length > 0 && <List items={items} shown={filterItems(items, query)} query={query} hasNext={hasNext} now={now} fresh={fresh} />}
+      {items.length > 0 && <List shown={filterItems(items, query)} query={query} now={now} fresh={fresh} />}
       {items.length > 0 && hasNext && (
         <div className="more">
           <button type="button" onClick={more} disabled={status === "more"}>{status === "more" ? "Loading…" : `Load ${PAGE_SIZE} more`}</button>

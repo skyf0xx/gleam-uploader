@@ -1,6 +1,6 @@
 // The query, the checked parse, the row fields and the paging store with a fake arweave.net.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { APP_NAME, GRAPHQL, PAGE_SIZE, buildQuery, collapseCopies, fileKind, filterItems, formatDate, formatFull, groupItems, hasThumb, groupLabel, newIds, parsePage, pendingNote, rowTime, summarize, shortForms, shortHost, timeAgo, titleOf, toItem } from "./logic.js";
+import { APP_NAME, GRAPHQL, PAGE_SIZE, buildQuery, collapseCopies, fileKind, filterItems, formatDate, formatFull, groupItems, hasThumb, groupLabel, newIds, parsePage, pendingNote, rowTime, shortForms, shortHost, timeAgo, titleOf, toItem } from "./logic.js";
 import { fetchPage, useUploads } from "./store.js";
 
 const OWNER = "a".repeat(43);
@@ -235,10 +235,6 @@ describe("date sections", () => {
     expect(rowTime(row("a", t), "This week", now)).toMatch(/^\S+ .*\d/);
     expect(rowTime(row("a", t), "December 2026", now)).toMatch(/22/);
     expect(rowTime(row("a", null), "Undated", now)).toBe("");
-  });
-
-  it("totals the files, bytes and pending rows", () => {
-    expect(summarize([row("a", 1), { ...row("b", 1, true), size: null }, row("c", 1)])).toEqual({ count: 3, bytes: 200, pending: 1 });
   });
 });
 
