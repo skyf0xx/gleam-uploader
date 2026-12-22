@@ -413,6 +413,17 @@ describe("defaults", () => {
     if (saved === undefined) delete globalThis.gleam; else globalThis.gleam = saved;
   });
 
+  it("disconnects by revoking the grant in Gleam", async () => {
+    const saved = globalThis.gleam;
+    const disconnect = vi.fn(async () => {});
+    globalThis.gleam = { disconnect };
+    useWallet.setState({ address: "ADDR", status: "connected", error: "" });
+    await useWallet.getState().disconnect();
+    expect(disconnect).toHaveBeenCalledOnce();
+    expect(useWallet.getState()).toMatchObject({ status: "idle", address: null });
+    if (saved === undefined) delete globalThis.gleam; else globalThis.gleam = saved;
+  });
+
   it("reports Gleam missing at once when window.gleam is absent", async () => {
     const saved = globalThis.gleam;
     delete globalThis.gleam;

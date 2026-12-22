@@ -42,6 +42,16 @@ export const useWallet = create((set, get) => ({
       // No granted connection: the user connects when they act.
     }
   },
+  // Revokes this site's grant in Gleam; the state resets even if Gleam is gone.
+  disconnect: async () => {
+    if (get().status !== "connected") return;
+    set({ address: null, status: "idle", error: "" });
+    try {
+      await globalThis.gleam?.disconnect?.();
+    } catch {
+      // Already revoked or Gleam unavailable: the page is disconnected either way.
+    }
+  },
   // Re-reads the active address, since the user can switch wallets inside Gleam.
   refresh: async () => {
     const gleam = globalThis.gleam;

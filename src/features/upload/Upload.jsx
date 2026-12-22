@@ -87,11 +87,15 @@ export default function Upload() {
     const btn = document.querySelector("[data-connect]");
     if (!btn) return;
     const onClick = () => {
-      if (useWallet.getState().status !== "connected") useWallet.getState().connect();
+      const w = useWallet.getState();
+      if (w.status !== "connected") return w.connect();
+      if (!useUpload.getState().rows.some((r) => r.status === "signing" || r.status === "uploading")) w.disconnect();
     };
     const paint = (s) => {
       btn.textContent = s.status === "connected" ? shortAddress(s.address) : s.status === "connecting" ? "Connecting…" : "Connect Gleam";
-      btn.title = s.address ?? "";
+      btn.title = s.status === "connected" ? "Disconnect" : "";
+      if (s.status === "connected") btn.setAttribute("aria-label", `Disconnect ${s.address}`);
+      else btn.removeAttribute("aria-label");
       const link = document.querySelector("[data-uploads-link]");
       if (link) link.hidden = s.status !== "connected";
     };
@@ -365,7 +369,7 @@ export default function Upload() {
           </ul>
           <p><strong>{totalsText(ready)}</strong></p>
           <p>{approvalText(ready)}</p>
-          <p className="warn-box"><strong>Uploads are permanent.</strong> Nobody can change or delete a file once it is uploaded, and anyone can read it.</p>
+          <p className="warn-box"><strong>Uploads are public and permanent.</strong></p>
           <div className="row">
             <button type="button" className="btn-primary" onClick={confirm}>Sign and upload</button>
             <button type="button" onClick={() => setReviewing(false)}>Back</button>
