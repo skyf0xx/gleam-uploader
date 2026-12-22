@@ -370,7 +370,12 @@ export default function Upload() {
             <strong>{rows.some((r) => r.status === "unconfirmed") ? "Some files need a check." : rows.every((r) => r.status === "signed") ? "Signed, not sent." : "Upload finished."}</strong>
             <div>Free files are served in about 10 seconds. Paid files confirm in about 20 minutes.</div>
           </div>
-          <button type="button" className="btn-dark" onClick={() => moving(true, () => { reset(); setEditing(""); setShowAdv(false); setMsg(""); })}>Upload more</button>
+          <div className="actions">
+            {rows.some((r) => hasId(r) && r.status !== "signed") && (
+              <a className="pill-btn btn-ghost" href={`uploads#new=${rows.filter((r) => hasId(r) && r.status !== "signed").map((r) => r.id).join(",")}`}>View in My uploads</a>
+            )}
+            <button type="button" className="btn-dark" onClick={() => moving(true, () => { reset(); setEditing(""); setShowAdv(false); setMsg(""); })}>Upload more</button>
+          </div>
         </div>
       )}
 
