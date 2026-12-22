@@ -4,7 +4,7 @@ import Arweave from "arweave";
 import { ArweaveSigner, createData } from "@dha-team/arbundles";
 import {
   FREE_LIMIT, UNCONFIRMED, approvals, buildTags, cleanCustomTags, contentType, endsWith, formatAr, formatSize, gleamInstallUrl, isFree,
-  UDL, isRejection, itemId, niceTitle, paidTotal, partitionFiles, planTags, priceLabel, rowHeight, shortAddress, tagProblem, totalsText,
+  IMPLIED, LICENSES, UDL, isRejection, itemId, niceTitle, paidTotal, partitionFiles, planTags, priceLabel, rowHeight, shortAddress, tagProblem, totalsText,
 } from "./logic.js";
 import * as net from "./net.js";
 import { sendBatch } from "./send.js";
@@ -101,6 +101,11 @@ describe("tags", () => {
     expect(buildTags({ type: "text/plain" }).map((x) => `${x.name}=${x.value}`)).toEqual(["Content-Type=text/plain", "App-Name=Gleam Upload", "App-Version=1.0.0", "Type=file"]);
     const t = buildTags({ type: "image/png", name: "hi.png", title: "  Hi ", license: "CC0-1.0", custom: [{ name: "Topic", value: "x" }], time: 1700000000 });
     expect(t.map((x) => `${x.name}=${x.value}`)).toEqual(["Content-Type=image/png", "App-Name=Gleam Upload", "App-Version=1.0.0", "Type=file", "File-Name=hi.png", "Title=Hi", "Unix-Time=1700000000", "License=CC0-1.0", "Topic=x"]);
+  });
+  it("states the implied terms of every fixed license", () => {
+    expect(LICENSES.filter((l) => l.value && l.value !== UDL).every((l) => IMPLIED[l.value])).toBe(true);
+    expect(IMPLIED["CC-BY-SA-4.0"].derivation).toBe("Same license only");
+    expect(IMPLIED["CC-BY-NC-4.0"].commercial).toBe("Not allowed");
   });
   it("adds UDL terms only with the UDL, and none for not allowed", () => {
     const udl = { commercial: "Allowed-With-Credit", derivation: "" };

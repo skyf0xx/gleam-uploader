@@ -2,7 +2,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { useMounted } from "../../lib/mounted.js";
-import { LICENSES, UDL, UDL_COMMERCIAL, UDL_DERIVATION, UNCONFIRMED, approvals, niceTitle, formatAr, formatSize, gleamInstallUrl, hasId, paidTotal, planTags, priceLabel, rowHeight, shortAddress, totalsText } from "./logic.js";
+import { IMPLIED, LICENSES, UDL, UDL_COMMERCIAL, UDL_DERIVATION, UNCONFIRMED, approvals, niceTitle, formatAr, formatSize, gleamInstallUrl, hasId, paidTotal, planTags, priceLabel, rowHeight, shortAddress, totalsText } from "./logic.js";
 import { fetchBalance } from "./net.js";
 import { sendBatch } from "./send.js";
 import { useUpload } from "./store.js";
@@ -284,6 +284,18 @@ export default function Upload() {
                 <select value={udl.derivation} onChange={(e) => setUdl({ derivation: e.target.value })}>
                   {UDL_DERIVATION.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
                 </select>
+              </label>
+            </div>
+          )}
+          {IMPLIED[license] && (
+            <div className="udl">
+              <label>
+                Commercial use
+                <select disabled value="x"><option value="x">{IMPLIED[license].commercial}</option></select>
+              </label>
+              <label>
+                Derivatives
+                <select disabled value="x"><option value="x">{IMPLIED[license].derivation}</option></select>
               </label>
             </div>
           )}

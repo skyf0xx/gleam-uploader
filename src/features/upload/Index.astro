@@ -59,6 +59,7 @@ import Upload from "./Upload.jsx";
   [data-feature="upload"] .advanced > p { grid-column: 1 / -1; margin: 0; }
   [data-feature="upload"] .advanced label, [data-feature="upload"] .advanced fieldset { margin: 0; }
   [data-feature="upload"] .advanced fieldset { grid-column: 2; grid-row: 2 / span 2; }
+  [data-feature="upload"] .advanced select:disabled { background: var(--sky); color: var(--ink); opacity: 1; cursor: default; appearance: none; }
   [data-feature="upload"] .advanced .udl { grid-column: 1; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 1rem; }
   @media (max-width: 760px) {
     [data-feature="upload"] .advanced { grid-template-columns: minmax(0, 1fr); }

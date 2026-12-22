@@ -24,14 +24,23 @@ export const LICENSES = [
 export const UDL_COMMERCIAL = [
   { value: "", label: "Not allowed" },
   { value: "Allowed", label: "Allowed" },
-  { value: "Allowed-With-Credit", label: "Allowed with credit" },
+  { value: "Allowed-With-Credit", label: "With credit" },
 ];
+
+// What each fixed license already says, shown read-only. UDL terms are chosen instead.
+export const IMPLIED = {
+  "CC0-1.0": { commercial: "Allowed", derivation: "Allowed" },
+  "CC-BY-4.0": { commercial: "With credit", derivation: "With credit" },
+  "CC-BY-SA-4.0": { commercial: "With credit", derivation: "Same license only" },
+  "CC-BY-NC-4.0": { commercial: "Not allowed", derivation: "With credit, non-commercial" },
+  "All Rights Reserved": { commercial: "Not allowed", derivation: "Not allowed" },
+};
 
 export const UDL_DERIVATION = [
   { value: "", label: "Not allowed" },
-  { value: "Allowed-With-Credit", label: "Allowed with credit" },
-  { value: "Allowed-With-Indication", label: "Allowed if marked as changed" },
-  { value: "Allowed-With-License-Passthrough", label: "Allowed under the same license" },
+  { value: "Allowed-With-Credit", label: "With credit" },
+  { value: "Allowed-With-Indication", label: "If marked as changed" },
+  { value: "Allowed-With-License-Passthrough", label: "Same license only" },
 ];
 
 const TYPES = {
