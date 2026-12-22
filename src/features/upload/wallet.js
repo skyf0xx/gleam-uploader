@@ -6,22 +6,6 @@ import { create } from "zustand";
 
 const PERMISSIONS = ["ACCESS_ADDRESS", "SIGN_TRANSACTION"];
 
-// Resolves with window.gleam once the extension or the Gleam app injects it, or null after `ms`.
-export function whenGleam(ms = 2500) {
-  return new Promise((resolve) => {
-    if (globalThis.gleam) return resolve(globalThis.gleam);
-    const done = () => {
-      clearTimeout(timer);
-      resolve(globalThis.gleam ?? null);
-    };
-    const timer = setTimeout(() => {
-      removeEventListener("gleamWalletLoaded", done);
-      resolve(globalThis.gleam ?? null);
-    }, ms);
-    addEventListener("gleamWalletLoaded", done, { once: true });
-  });
-}
-
 // status: "idle" | "connecting" | "connected" | "missing" | "error".
 export const useWallet = create((set, get) => ({
   address: null,
@@ -29,12 +13,12 @@ export const useWallet = create((set, get) => ({
   error: "",
   connect: async () => {
     if (get().status === "connecting") return get().address;
-    set({ status: "connecting", error: "" });
-    const gleam = await whenGleam();
+    const gleam = globalThis.gleam;
     if (!gleam) {
-      set({ status: "missing", error: "Gleam isn't available in this browser." });
+      set({ status: "missing", error: "Gleam isn't installed in this browser." });
       return null;
     }
+    set({ status: "connecting", error: "" });
     try {
       await gleam.connect(PERMISSIONS, { name: "Gleam Upload" });
       const address = await gleam.getActiveAddress();

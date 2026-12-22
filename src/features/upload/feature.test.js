@@ -8,7 +8,8 @@ import {
 } from "./logic.js";
 import * as net from "./net.js";
 import { sendBatch } from "./send.js";
-import { useUpload } from "./store.js";
+import { makeRow, useUpload } from "./store.js";
+import { useWallet } from "./wallet.js";
 
 const file = (name, size, extra = {}) => ({ name, size, lastModified: 1, type: "", arrayBuffer: async () => new Uint8Array(size).fill(7).buffer, ...extra });
 const row = (over) => ({ key: over.name ?? "k", name: "a", size: 10, type: "text/plain", free: true, title: "", status: "ready", ...over });
@@ -364,5 +365,20 @@ describe("rejection detection", () => {
     expect(isRejection(new Error("User rejected the request"))).toBe(true);
     expect(isRejection("cancelled")).toBe(true);
     expect(isRejection(new Error("socket hang up"))).toBe(false);
+  });
+});
+
+describe("defaults", () => {
+  it("titles a new row with its file name", () => {
+    expect(makeRow(file("photo.jpeg", 10)).title).toBe("photo.jpeg");
+  });
+
+  it("reports Gleam missing at once when window.gleam is absent", async () => {
+    const saved = globalThis.gleam;
+    delete globalThis.gleam;
+    useWallet.setState({ address: null, status: "idle", error: "" });
+    expect(await useWallet.getState().connect()).toBeNull();
+    expect(useWallet.getState()).toMatchObject({ status: "missing", address: null });
+    if (saved !== undefined) globalThis.gleam = saved;
   });
 });

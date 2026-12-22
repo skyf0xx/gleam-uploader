@@ -12,7 +12,7 @@ export const makeRow = (file) => ({
   size: file.size,
   type: contentType(file),
   free: isFree(file.size),
-  title: "",
+  title: file.name,
   status: "ready",
   progress: null,
   id: null,

@@ -1,5 +1,6 @@
 // The uploader island: drop files, review, sign in Gleam, upload, copy links.
 import { useEffect, useMemo, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { useMounted } from "../../lib/mounted.js";
 import { LICENSES, UNCONFIRMED, approvals, formatAr, formatSize, gleamInstallUrl, hasId, paidTotal, planTags, priceLabel, rowHeight, shortAddress, totalsText } from "./logic.js";
 import { fetchBalance } from "./net.js";
@@ -22,12 +23,44 @@ function acceptedNote(r) {
   return r.free ? "Usually served within about 10 seconds." : "The file confirms in about 20 minutes; the link works once it does.";
 }
 
+// The drop zone glides between the centre and the top right when the list fills or empties.
+function moving(when, update) {
+  const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (!when || still || !document.startViewTransition) return update();
+  document.startViewTransition(() => flushSync(update));
+}
+
+function TitleEdit({ row, editing, setEditing, setTitle }) {
+  const [draft, setDraft] = useState(row.title);
+  if (editing !== row.key) {
+    return <button type="button" className="name title-btn" aria-label={`Title: ${row.title}. Edit`} onClick={() => { setDraft(row.title); setEditing(row.key); }}>{row.title}</button>;
+  }
+  const done = (keep) => {
+    if (keep) setTitle(row.key, draft.trim() || row.name);
+    setEditing("");
+  };
+  return (
+    <input
+      className="name title-input"
+      aria-label={`Title of ${row.name}`}
+      value={draft}
+      maxLength={200}
+      autoFocus
+      onChange={(e) => setDraft(e.target.value)}
+      onBlur={() => done(true)}
+      onKeyDown={(e) => { if (e.key === "Enter") done(true); if (e.key === "Escape") done(false); }}
+    />
+  );
+}
+
 export default function Upload() {
   const mounted = useMounted();
   const { rows, license, customRows, notice, addFiles, remove, setTitle, setLicense, addTag, setTag, removeTag, patch, checkRow, retryPrices, reset } = useUpload();
   const wallet = useWallet();
   const [over, setOver] = useState(false);
-  const [titleOpen, setTitleOpen] = useState({});
+  const [editing, setEditing] = useState("");
+  const [showAdv, setShowAdv] = useState(false);
+  const [added, setAdded] = useState("");
   const [reviewing, setReviewing] = useState(false);
   const [running, setRunning] = useState(false);
   const [msg, setMsg] = useState("");
@@ -101,10 +134,15 @@ export default function Upload() {
   else if (total.state === "error") blocked = "A price couldn't be loaded, so nothing can be signed yet.";
   else if (insufficient) blocked = `Not enough AR: this wallet has ${formatAr(balance.winston)} and the files need ${formatAr(total.winston)}.`;
 
-  const onFiles = (list) => {
-    const n = addFiles(list);
-    setMsg(n ? `${n} ${n === 1 ? "file" : "files"} added.` : "");
+  const onFiles = (fileList) => {
+    const list = [...fileList];
+    moving(rows.length === 0, () => {
+      const n = addFiles(list);
+      setAdded(n ? `${n} ${n === 1 ? "file" : "files"} added.` : "");
+    });
   };
+
+  const drop = (key) => moving(rows.length === 1, () => remove(key));
 
   const onDrop = (e) => {
     e.preventDefault();
@@ -190,23 +228,10 @@ export default function Upload() {
         <ul className="bands">
           {everything.map((r) => (
             <li key={r.key} className="band" style={{ minHeight: rowHeight(r.size) }}>
-              <span className="name">{r.name}</span>
+              {r.status === "ready" ? <TitleEdit row={r} editing={editing} setEditing={setEditing} setTitle={setTitle} /> : <span className="name">{r.title}</span>}
               <span className="size">{formatSize(r.size)}</span>
               <span className="pill">{priceLabel(r)}</span>
-              {r.status === "ready" && (
-                <>
-                  <button type="button" className="pill-btn small" aria-expanded={!!titleOpen[r.key]} onClick={() => setTitleOpen({ ...titleOpen, [r.key]: !titleOpen[r.key] })}>
-                    {r.title ? "Title ✓" : "Title"}
-                  </button>
-                  <button type="button" className="btn-remove" aria-label={`Remove ${r.name} from the list`} onClick={() => remove(r.key)}>✕</button>
-                </>
-              )}
-              {r.status === "ready" && titleOpen[r.key] && (
-                <label className="row-full">
-                  Title (optional)
-                  <input value={r.title} maxLength={200} onChange={(e) => setTitle(r.key, e.target.value)} />
-                </label>
-              )}
+              {r.status === "ready" && <button type="button" className="btn-remove" aria-label={`Remove ${r.name} from the list`} onClick={() => drop(r.key)}>✕</button>}
               {r.status !== "ready" && (
                 <span className="row-state">
                   {rowStatus(r)}
@@ -234,9 +259,8 @@ export default function Upload() {
         </ul>
       )}
 
-      {mounted && ready.length > 0 && !reviewing && !running && (
-        <details className="advanced">
-          <summary>Advanced</summary>
+      {mounted && showAdv && ready.length > 0 && !reviewing && !running && (
+        <div className="advanced" id="advanced">
           <p className="muted">Applied to every file in this batch. Tags are public and permanent.</p>
           <label>
             License
@@ -255,9 +279,9 @@ export default function Upload() {
             ))}
             <button type="button" onClick={addTag}>Add tag</button>
           </fieldset>
-          {plan.problem && <p className="status bad" id="tag-problem">{plan.problem}</p>}
-        </details>
+        </div>
       )}
+      {mounted && plan.problem && !reviewing && !running && <p className="status bad" id="tag-problem">{plan.problem}</p>}
 
       {mounted && ready.length > 0 && !reviewing && !running && (
         <div className="totals">
@@ -268,9 +292,12 @@ export default function Upload() {
               <div>{balance.state === "ok" ? `Wallet balance: ${formatAr(balance.winston)}` : balance.state === "error" ? "Wallet balance unavailable" : "Checking balance…"}</div>
             )}
           </div>
+          <div className="actions">
+          <button type="button" className="btn-ghost" aria-expanded={showAdv} aria-controls="advanced" onClick={() => setShowAdv(!showAdv)}>Advanced</button>
           <button type="button" className="btn-primary" onClick={start} disabled={!!blocked || wallet.status === "connecting"} aria-describedby={blocked ? "block-why" : undefined}>
             {connected ? "Review and sign" : wallet.status === "connecting" ? "Connecting…" : "Connect Gleam to sign"}
           </button>
+          </div>
         </div>
       )}
       {mounted && blocked && !reviewing && <p className="status bad" id="block-why">{blocked}{total.state === "error" && <> <button type="button" className="link" onClick={retryPrices}>Retry prices</button></>}</p>}
@@ -310,11 +337,12 @@ export default function Upload() {
             <strong>{rows.some((r) => r.status === "unconfirmed") ? "Some files need a check." : rows.every((r) => r.status === "signed") ? "Dry run complete." : "Upload finished."}</strong>
             <div>Free files are served in about 10 seconds. Paid files confirm in about 20 minutes.</div>
           </div>
-          <button type="button" className="btn-dark" onClick={() => { reset(); setTitleOpen({}); setMsg(""); }}>Upload more</button>
+          <button type="button" className="btn-dark" onClick={() => moving(true, () => { reset(); setEditing(""); setShowAdv(false); setMsg(""); })}>Upload more</button>
         </div>
       )}
 
       <p className="status" role="status" aria-live="polite">{mounted ? msg : ""}</p>
+      <p className="sr-only" aria-live="polite">{added}</p>
     </div>
   );
 }
