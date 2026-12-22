@@ -1,6 +1,6 @@
 # Gleam Uploader
 
-Put files on Arweave. Free up to 100 KB, signed with Gleam.
+Put files on Arweave. Free up to 100 KB.
 
 ## Layout
 

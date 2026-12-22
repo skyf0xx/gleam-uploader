@@ -1,6 +1,6 @@
 {
   "name": "Gleam Uploader",
-  "description": "Put files on Arweave forever. Free up to 100 KB, signed with Gleam.",
+  "description": "Put files on Arweave forever. Free up to 100 KB.",
   "shape": "frontend",
   "credit": true,
   "features": {

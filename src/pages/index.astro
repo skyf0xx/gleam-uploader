@@ -13,7 +13,7 @@ const sections = Object.entries(app.features)
   .map(([name]) => found[`../features/${name}/Index.astro`]?.default)
   .filter(Boolean);
 ---
-<Base title="Gleam Uploader" description="Put files on Arweave forever. Free up to 100 KB, signed with Gleam.">
+<Base title="Gleam Uploader" description="Put files on Arweave forever. Free up to 100 KB.">
   {sections.map((Section) => <div class="section"><div class="wrap"><Section /></div></div>)}
   <div class="wrap">
     <nav class="sections" aria-label="Sections">
