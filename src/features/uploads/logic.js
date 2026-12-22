@@ -85,6 +85,17 @@ export function formatDate(seconds) {
   return seconds == null ? "" : new Date(seconds * 1000).toISOString().slice(0, 10);
 }
 
+// "3 hours ago", "yesterday": the largest whole unit that fits. `now` is in ms.
+const AGO = new Intl.RelativeTimeFormat("en", { numeric: "auto" });
+const AGO_UNITS = [["year", 31536000], ["month", 2592000], ["day", 86400], ["hour", 3600], ["minute", 60]];
+export function timeAgo(seconds, now = Date.now()) {
+  if (seconds == null) return "";
+  const diff = Math.round(now / 1000 - seconds);
+  if (diff < 60) return "just now";
+  const [unit, size] = AGO_UNITS.find(([, n]) => diff >= n);
+  return AGO.format(-Math.floor(diff / size), unit);
+}
+
 // <offset>.arweave.net forms, shortest first: ceil(offset / 10^n) with a unit suffix, valid only inside the item's bytes.
 const UNITS = [["y", 24], ["z", 21], ["e", 18], ["p", 15], ["t", 12], ["g", 9], ["m", 6], ["k", 3]];
 export function shortForms(offset, size) {

@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { useMounted } from "../../lib/mounted.js";
 import { formatSize, shortAddress } from "../upload/logic.js";
 import { useWallet } from "../upload/wallet.js";
-import { formatDate, shortHost } from "./logic.js";
+import { formatDate, shortHost, timeAgo } from "./logic.js";
 import { useUploads } from "./store.js";
 
 // The header button belongs to the layout; this island connects it and shows the short address.
@@ -72,10 +72,10 @@ function Row({ item }) {
         {name && <span className="file">{name}</span>}
       </span>
       {item.size != null && <span className="size">{formatSize(item.size)}</span>}
-      {date && <span className="size">{date}</span>}
+      {date && <time className="size" dateTime={date} title={date}>{timeAgo(item.time)}</time>}
       {item.pending && <span className="pill">Pending</span>}
       <span className="row-links">
-        <a className="pill" href={href} target="_blank" rel="noopener noreferrer">{host ?? `arweave.net/${item.id.slice(0, 8)}…`}<span className="sr-only"> {item.label} (opens in a new tab)</span></a>
+        <a href={href} target="_blank" rel="noopener noreferrer">{host ?? `arweave.net/${item.id.slice(0, 8)}…`}<span className="sr-only"> {item.label} (opens in a new tab)</span></a>
       </span>
     </li>
   );

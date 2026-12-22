@@ -1,6 +1,6 @@
 // The query, the checked parse, the row fields and the paging store with a fake arweave.net.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { APP_NAME, GRAPHQL, PAGE_SIZE, buildQuery, formatDate, parsePage, shortForms, shortHost, titleOf, toItem } from "./logic.js";
+import { APP_NAME, GRAPHQL, PAGE_SIZE, buildQuery, formatDate, parsePage, shortForms, shortHost, timeAgo, titleOf, toItem } from "./logic.js";
 import { fetchPage, useUploads } from "./store.js";
 
 const OWNER = "a".repeat(43);
@@ -99,6 +99,18 @@ describe("row fields", () => {
   it("formats the date in UTC, empty when unknown", () => {
     expect(formatDate(1700000500)).toBe("2023-11-14");
     expect(formatDate(null)).toBe("");
+  });
+  it("words the age of an upload", () => {
+    const now = 1_700_000_000_000;
+    const ago = (s) => timeAgo(1_700_000_000 - s, now);
+    expect(ago(10)).toBe("just now");
+    expect(ago(60)).toBe("1 minute ago");
+    expect(ago(3 * 3600)).toBe("3 hours ago");
+    expect(ago(86400)).toBe("yesterday");
+    expect(ago(5 * 86400)).toBe("5 days ago");
+    expect(ago(40 * 86400)).toBe("last month");
+    expect(ago(800 * 86400)).toBe("2 years ago");
+    expect(timeAgo(null)).toBe("");
   });
   it("has no size when the node lacks data", () => {
     expect(toItem(node("s", { data: null })).size).toBeNull();
