@@ -96,10 +96,14 @@ export default function Upload() {
       if (link) link.hidden = s.status !== "connected";
     };
     btn.addEventListener("click", onClick);
+    const restore = () => useWallet.getState().restore();
+    restore();
+    addEventListener("gleamWalletLoaded", restore);
     paint(useWallet.getState());
     const off = useWallet.subscribe(paint);
     return () => {
       btn.removeEventListener("click", onClick);
+      removeEventListener("gleamWalletLoaded", restore);
       off();
     };
   }, []);

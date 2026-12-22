@@ -401,6 +401,18 @@ describe("defaults", () => {
     expect(niceTitle(".env")).toBe(".env");
   });
 
+  it("restores a connection Gleam already granted, and nothing else", async () => {
+    const saved = globalThis.gleam;
+    useWallet.setState({ address: null, status: "idle", error: "" });
+    globalThis.gleam = { getPermissions: async () => [], getActiveAddress: vi.fn(async () => "ADDR") };
+    await useWallet.getState().restore();
+    expect(useWallet.getState().status).toBe("idle");
+    globalThis.gleam = { getPermissions: async () => ["ACCESS_ADDRESS"], getActiveAddress: async () => "ADDR" };
+    await useWallet.getState().restore();
+    expect(useWallet.getState()).toMatchObject({ status: "connected", address: "ADDR" });
+    if (saved === undefined) delete globalThis.gleam; else globalThis.gleam = saved;
+  });
+
   it("reports Gleam missing at once when window.gleam is absent", async () => {
     const saved = globalThis.gleam;
     delete globalThis.gleam;

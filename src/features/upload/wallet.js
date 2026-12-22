@@ -1,7 +1,7 @@
 // The Gleam connection, shared by the uploader and the header button.
 // Only `window.gleam` is used; `window.arweaveWallet` is never read.
 // Other features import `useWallet` from here: `address` is null until the
-// user connects, and nothing connects on page load.
+// user connects. On load, restore() only picks up a connection Gleam already granted; it never prompts.
 import { create } from "zustand";
 
 const PERMISSIONS = ["ACCESS_ADDRESS", "SIGN_TRANSACTION"];
@@ -27,6 +27,19 @@ export const useWallet = create((set, get) => ({
     } catch (e) {
       set({ address: null, status: "error", error: `Couldn't connect: ${e?.message ?? e}` });
       return null;
+    }
+  },
+  // Picks up a connection Gleam already granted this site, without a prompt. Gleam may inject after load.
+  restore: async () => {
+    const gleam = globalThis.gleam;
+    if (!gleam || get().status !== "idle") return;
+    try {
+      const perms = await gleam.getPermissions?.();
+      if (!Array.isArray(perms) || !perms.includes("ACCESS_ADDRESS")) return;
+      const address = await gleam.getActiveAddress();
+      if (address && get().status === "idle") set({ address, status: "connected", error: "" });
+    } catch {
+      // No granted connection: the user connects when they act.
     }
   },
   // Re-reads the active address, since the user can switch wallets inside Gleam.
