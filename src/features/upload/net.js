@@ -66,11 +66,12 @@ export async function uploadTx(tx, onProgress) {
   }
 }
 
-// Looks for an id on the gateway: "found", "pending" (an L1 transaction in the mempool), "missing" or "unknown" (network error).
-export async function checkLink(id, { paid }) {
+// Looks for an upload on the gateway: "found", "pending" (its bundle transaction is in the mempool), "missing" or
+// "unknown" (network error). A paid item is checked through the bundle transaction that carries it.
+export async function checkLink(id, { bundle } = {}) {
   try {
-    if (paid) {
-      const res = await fetch(`${GATEWAY}/tx/${id}/status`, { signal: AbortSignal.timeout(15_000) });
+    if (bundle) {
+      const res = await fetch(`${GATEWAY}/tx/${bundle}/status`, { signal: AbortSignal.timeout(15_000) });
       if (res.status === 202) return "pending";
       if (res.ok) return "found";
     }

@@ -31,10 +31,10 @@ export const useUpload = create((set, get) => ({
     const { add, duplicates, empty, tooBig } = partitionFiles(get().rows.map((r) => r.key), [...files]);
     const rows = add.map(makeRow);
     const notes = [];
-    if (duplicates) notes.push(`${duplicates} already in the list`);
-    if (empty) notes.push(`${empty} empty ${empty === 1 ? "file" : "files"}`);
-    if (tooBig) notes.push(`${tooBig} over 256 MB`);
-    set({ rows: [...get().rows, ...rows], notice: notes.length ? `Skipped: ${notes.join(", ")}.` : "" });
+    if (duplicates) notes.push(`${duplicates} ${duplicates === 1 ? "is" : "are"} already in the list.`);
+    if (empty) notes.push(`${empty} empty ${empty === 1 ? "file was" : "files were"} skipped.`);
+    if (tooBig) notes.push(`${tooBig} ${tooBig === 1 ? "file" : "files"} over 256 MB ${tooBig === 1 ? "was" : "were"} skipped.`);
+    set({ rows: [...get().rows, ...rows], notice: notes.join(" ") });
     rows.filter((r) => !r.free).forEach((r) => get().loadPrice(r.key));
     return rows.length;
   },
@@ -62,7 +62,7 @@ export const useUpload = create((set, get) => ({
     const row = get().rows.find((r) => r.key === key);
     if (!row?.id) return;
     get().patch(key, { message: "Checking…" });
-    const found = await net.checkLink(row.id, { paid: !row.free });
+    const found = await net.checkLink(row.id, { bundle: row.bundle });
     if (found === "found" || found === "pending") get().patch(key, { status: "accepted", message: "" });
     else get().patch(key, { message: found === "missing" ? "Not found yet. Wait a minute and check again." : "Couldn't reach arweave.net. Check again." });
   },

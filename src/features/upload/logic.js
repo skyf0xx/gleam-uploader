@@ -170,15 +170,12 @@ export function tagRowError({ name, value }) {
   return null;
 }
 
-// What Gleam will ask: one request for every free file together, one per paid file.
+// What Gleam will ask: one request signs every file; paid files then need one more, for the transaction that carries them.
 export function approvalText(rows) {
-  const free = rows.filter((r) => r.free).length;
-  const paid = rows.length - free;
-  const freeUp = free === 1 ? "upload" : "uploads";
+  const paid = rows.filter((r) => !r.free).length;
   if (!paid) return "Gleam will ask you to approve 1 free request.";
-  if (!free) return paid === 1 ? "Gleam will ask you to approve 1 request for the paid upload." : `Gleam will ask you to approve ${paid} requests, 1 for each paid upload.`;
-  if (paid === 1) return `Gleam will ask you to approve 2 requests: 1 for the free ${freeUp} and 1 for the paid upload.`;
-  return `Gleam will ask you to approve ${paid + 1} requests: 1 for the free ${freeUp} and 1 for each paid upload.`;
+  const up = paid === 1 ? "upload" : "uploads";
+  return `Gleam will ask you to approve 2 requests: 1 to sign your files and 1 to pay for the paid ${up}.`;
 }
 
 export function cleanCustomTags(rows) {
@@ -236,6 +233,30 @@ export const b64url = (u8) => {
 };
 
 // Data item id: base64url of SHA-256 over the signature. Reads the Arweave (RSA, type 1) layout: 2-byte type, 512-byte signature.
+export const fromB64url = (s) => Uint8Array.from(atob(s.replace(/-/g, "+").replace(/_/g, "/") + "===".slice((s.length + 3) % 4)), (c) => c.charCodeAt(0));
+
+const putLE = (buf, off, value) => {
+  for (let i = 0, v = value; i < 32 && v > 0; i++, v = Math.floor(v / 256)) buf[off + i] = v % 256;
+};
+
+// An ANS-104 binary bundle: the item count, then each item's size and id as 32-byte little-endian fields, then the items.
+export function bundleBytes(raws, ids) {
+  const head = new Uint8Array(32 + 64 * raws.length);
+  putLE(head, 0, raws.length);
+  raws.forEach((raw, i) => {
+    putLE(head, 32 + 64 * i, raw.length);
+    head.set(fromB64url(ids[i]), 64 + 64 * i);
+  });
+  const out = new Uint8Array(head.length + raws.reduce((n, r) => n + r.length, 0));
+  out.set(head);
+  let off = head.length;
+  for (const raw of raws) {
+    out.set(raw, off);
+    off += raw.length;
+  }
+  return out;
+}
+
 export async function itemId(raw) {
   const type = raw[0] | (raw[1] << 8);
   if (type !== 1) throw new Error("Gleam returned a data item with an unsupported signature type");

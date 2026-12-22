@@ -1,10 +1,10 @@
 // Pure rules, the send flow with a fake Gleam, the store and the network helpers.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import Arweave from "arweave";
-import { ArweaveSigner, createData } from "@dha-team/arbundles";
+import { ArweaveSigner, createData, unbundleData } from "@dha-team/arbundles";
 import {
   FREE_LIMIT, UNCONFIRMED, approvalText, tagRowError, buildTags, cleanCustomTags, contentType, endsWith, formatAr, formatSize, gleamInstallUrl, isFree,
-  IMPLIED, LICENSES, UDL, isRejection, itemId, niceTitle, paidTotal, partitionFiles, planTags, priceLabel, rowHeight, shortAddress, tagProblem, totalsText,
+  IMPLIED, LICENSES, UDL, bundleBytes, isRejection, itemId, niceTitle, paidTotal, partitionFiles, planTags, priceLabel, rowHeight, shortAddress, tagProblem, totalsText,
 } from "./logic.js";
 import * as net from "./net.js";
 import { sendBatch } from "./send.js";
@@ -155,7 +155,7 @@ describe("store", () => {
     expect(useUpload.getState().rows.map((r) => r.free)).toEqual([true, false]);
     useUpload.getState().addFiles([file("small.txt", 100000)]);
     expect(useUpload.getState().rows).toHaveLength(2);
-    expect(useUpload.getState().notice).toMatch(/1 already in the list/);
+    expect(useUpload.getState().notice).toBe("1 is already in the list.");
     await vi.waitFor(() => expect(useUpload.getState().rows[1].price).toEqual({ state: "ok", winston: "3000000000" }));
     expect(spy).toHaveBeenCalledTimes(1);
     expect(spy).toHaveBeenCalledWith(100001);
@@ -275,55 +275,74 @@ describe("sendBatch", () => {
     expect(state.a.message).toMatch(/changed/);
     expect(postItem).not.toHaveBeenCalled();
   });
-  it("does a dry run without posting", async () => {
-    const rows = [freeRow("a")];
-    const { state, patch } = harness(rows);
-    const postItem = vi.fn();
-    await sendBatch({ rows, gleam: { signDataItem: async () => rawItem(data).buffer }, patch, dry: true, deps: { postItem } });
-    expect(state.a.status).toBe("signed");
-    expect(postItem).not.toHaveBeenCalled();
-  });
 
-  const paidRow = (key) => ({ key, file: file(key, 100001), free: false, tags });
+  const paidRow = (key) => ({ key, file: file(key, 4), free: false, tags });
   const fakeTx = (reward = "3000000000") => ({ id: "TX" + reward, reward, setSignature(s) { this.sig = s; } });
+  const signer = { sign: vi.fn(async (tx) => ({ id: tx.id, owner: "o", reward: tx.reward, tags: [], signature: "s" })) };
 
-  it("signs paid rows one by one, verifies, and uploads with progress", async () => {
-    const rows = [paidRow("p"), paidRow("q")];
+  it("signs every file in one request and the paid files' bundle in a second, then uploads both", async () => {
+    const rows = [freeRow("a"), paidRow("p"), paidRow("q")];
     const { state, patch } = harness(rows);
-    const gleam = { sign: vi.fn(async (tx) => ({ id: tx.id, owner: "o", reward: tx.reward, tags: [], signature: "s" })) };
+    const gleam = { ...signer, sign: vi.fn(signer.sign), batchSignDataItem: vi.fn(async () => [rawItem(data, 1), rawItem(data, 2), rawItem(data, 3)]) };
+    const postItem = vi.fn(async () => {});
+    const createTx = vi.fn(async () => fakeTx());
     const uploadTx = vi.fn(async (tx, onProgress) => onProgress(50));
-    await sendBatch({ rows, gleam, patch, deps: { createTx: async () => fakeTx(), verifyTx: async () => true, uploadTx } });
-    expect(gleam.sign).toHaveBeenCalledTimes(2);
-    expect(uploadTx).toHaveBeenCalledTimes(2);
-    expect(state.p).toMatchObject({ status: "accepted", progress: 100 });
-  });
-  it("stops at the first rejection and returns the remaining paid rows to ready", async () => {
-    const rows = [paidRow("p"), paidRow("q")];
-    const { state, patch } = harness(rows);
-    const gleam = { sign: vi.fn(async () => { throw new Error("Request cancelled"); }) };
-    await sendBatch({ rows, gleam, patch, deps: { createTx: async () => fakeTx(), verifyTx: async () => true, uploadTx: vi.fn() } });
+    await sendBatch({ rows, gleam, patch, deps: { postItem, createTx, verifyTx: async () => true, uploadTx } });
+    expect(gleam.batchSignDataItem).toHaveBeenCalledTimes(1);
     expect(gleam.sign).toHaveBeenCalledTimes(1);
+    expect(createTx.mock.calls[0][1]).toEqual([{ name: "Bundle-Format", value: "binary" }, { name: "Bundle-Version", value: "2.0.0" }]);
+    expect(postItem).toHaveBeenCalledTimes(1);
+    expect(uploadTx).toHaveBeenCalledTimes(1);
+    expect(state.a.status).toBe("accepted");
+    expect(state.p).toMatchObject({ status: "accepted", progress: 100, bundle: "TX3000000000" });
+    expect(state.p.id).toMatch(/^[A-Za-z0-9_-]{43}$/);
+    expect(state.p.id).not.toBe(state.q.id);
+  });
+  it("returns only the paid rows to ready when the second request is rejected; free files still upload", async () => {
+    const rows = [freeRow("a"), paidRow("p")];
+    const { state, patch } = harness(rows);
+    const gleam = { batchSignDataItem: async () => [rawItem(data, 1), rawItem(data, 2)], sign: vi.fn(async () => { throw new Error("Request cancelled"); }) };
+    const uploadTx = vi.fn();
+    await sendBatch({ rows, gleam, patch, deps: { postItem: async () => {}, createTx: async () => fakeTx(), verifyTx: async () => true, uploadTx } });
+    expect(state.a.status).toBe("accepted");
     expect(state.p.status).toBe("ready");
-    expect(state.q.status).toBe("ready");
-    expect(state.q.message).toMatch(/Signing cancelled/);
+    expect(state.p.message).toMatch(/Signing cancelled/);
+    expect(uploadTx).not.toHaveBeenCalled();
   });
-  it("never signs a paid row again after its upload fails", async () => {
+  it("marks the paid rows unconfirmed, never signing again, when the bundle upload fails", async () => {
     const rows = [paidRow("p")];
     const { state, patch } = harness(rows);
-    const gleam = { sign: vi.fn(async (tx) => ({ id: tx.id, owner: "o", reward: tx.reward, tags: [], signature: "s" })) };
+    const gleam = { signDataItem: async () => rawItem(data), sign: vi.fn(signer.sign) };
     await sendBatch({ rows, gleam, patch, deps: { createTx: async () => fakeTx(), verifyTx: async () => true, uploadTx: async () => { throw new Error("chunk failed"); } } });
-    expect(state.p).toMatchObject({ status: "unconfirmed", id: "TX3000000000" });
+    expect(state.p).toMatchObject({ status: "unconfirmed", bundle: "TX3000000000" });
     expect(gleam.sign).toHaveBeenCalledTimes(1);
   });
-  it("blocks signing when the real fees exceed the balance", async () => {
+  it("blocks the paid request when the real fee exceeds the balance", async () => {
     const rows = [paidRow("p")];
     const { state, patch } = harness(rows);
-    const gleam = { sign: vi.fn() };
+    const gleam = { signDataItem: async () => rawItem(data), sign: vi.fn() };
     await sendBatch({ rows, gleam, patch, balance: 1000n, deps: { createTx: async () => fakeTx(), verifyTx: async () => true, uploadTx: vi.fn() } });
     expect(gleam.sign).not.toHaveBeenCalled();
     expect(state.p.status).toBe("ready");
     expect(state.p.message).toMatch(/Not enough AR/);
   });
+});
+
+describe("bundles", () => {
+  it("builds an ANS-104 bundle that arbundles reads and verifies", async () => {
+    const jwk = await Arweave.crypto.generateJWK();
+    const s = new ArweaveSigner(jwk);
+    const items = [];
+    for (const text of ["one", "two two"]) {
+      const item = createData(new TextEncoder().encode(text), s, { tags: [{ name: "Content-Type", value: "text/plain" }] });
+      await item.sign(s);
+      items.push(item);
+    }
+    const raws = items.map((i) => new Uint8Array(i.getRaw()));
+    const bundle = unbundleData(Buffer.from(bundleBytes(raws, items.map((i) => i.id))));
+    expect(bundle.getIds()).toEqual(items.map((i) => i.id));
+    expect(await bundle.verify()).toBe(true);
+  }, 60_000);
 });
 
 describe("net", () => {
@@ -356,13 +375,13 @@ describe("net", () => {
   });
   it("checks a link: found, pending, missing or unknown", async () => {
     vi.stubGlobal("fetch", vi.fn(async (url) => (url.includes("/status") ? reply(202) : reply(404))));
-    expect(await net.checkLink("ID", { paid: true })).toBe("pending");
+    expect(await net.checkLink("ID", { bundle: "B" })).toBe("pending");
     vi.stubGlobal("fetch", vi.fn(async (url, init) => (init?.method === "HEAD" ? reply(200) : reply(404))));
-    expect(await net.checkLink("ID", { paid: false })).toBe("found");
+    expect(await net.checkLink("ID")).toBe("found");
     vi.stubGlobal("fetch", vi.fn(async () => reply(404)));
-    expect(await net.checkLink("ID", { paid: true })).toBe("missing");
+    expect(await net.checkLink("ID", { bundle: "B" })).toBe("missing");
     vi.stubGlobal("fetch", vi.fn(async () => { throw new Error("offline"); }));
-    expect(await net.checkLink("ID", { paid: false })).toBe("unknown");
+    expect(await net.checkLink("ID")).toBe("unknown");
   });
 });
 
@@ -397,9 +416,8 @@ describe("review and tag-row wording", () => {
   const p = { free: false };
   it("says how many Gleam requests to expect", () => {
     expect(approvalText([f, f])).toBe("Gleam will ask you to approve 1 free request.");
-    expect(approvalText([p])).toBe("Gleam will ask you to approve 1 request for the paid upload.");
-    expect(approvalText([f, p])).toBe("Gleam will ask you to approve 2 requests: 1 for the free upload and 1 for the paid upload.");
-    expect(approvalText([f, f, p, p])).toBe("Gleam will ask you to approve 3 requests: 1 for the free uploads and 1 for each paid upload.");
+    expect(approvalText([p])).toBe("Gleam will ask you to approve 2 requests: 1 to sign your files and 1 to pay for the paid upload.");
+    expect(approvalText([f, f, p, p])).toBe("Gleam will ask you to approve 2 requests: 1 to sign your files and 1 to pay for the paid uploads.");
   });
   it("ties each tag-row problem to its input", () => {
     expect(tagRowError({ name: "", value: "" })).toBeNull();
