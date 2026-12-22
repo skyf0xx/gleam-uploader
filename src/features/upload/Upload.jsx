@@ -2,7 +2,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { useMounted } from "../../lib/mounted.js";
-import { LICENSES, UNCONFIRMED, approvals, formatAr, formatSize, gleamInstallUrl, hasId, paidTotal, planTags, priceLabel, rowHeight, shortAddress, totalsText } from "./logic.js";
+import { LICENSES, UNCONFIRMED, approvals, niceTitle, formatAr, formatSize, gleamInstallUrl, hasId, paidTotal, planTags, priceLabel, rowHeight, shortAddress, totalsText } from "./logic.js";
 import { fetchBalance } from "./net.js";
 import { sendBatch } from "./send.js";
 import { useUpload } from "./store.js";
@@ -33,15 +33,15 @@ function moving(when, update) {
 function TitleEdit({ row, editing, setEditing, setTitle }) {
   const [draft, setDraft] = useState(row.title);
   if (editing !== row.key) {
-    return <button type="button" className="name title-btn" aria-label={`Title: ${row.title}. Edit`} onClick={() => { setDraft(row.title); setEditing(row.key); }}>{row.title}</button>;
+    return <button type="button" className="title title-btn" aria-label={`Title: ${row.title}. Edit`} onClick={() => { setDraft(row.title); setEditing(row.key); }}>{row.title}</button>;
   }
   const done = (keep) => {
-    if (keep) setTitle(row.key, draft.trim() || row.name);
+    if (keep) setTitle(row.key, draft.trim() || niceTitle(row.name));
     setEditing("");
   };
   return (
     <input
-      className="name title-input"
+      className="title title-input"
       aria-label={`Title of ${row.name}`}
       value={draft}
       maxLength={200}
@@ -227,7 +227,8 @@ export default function Upload() {
         <ul className="bands">
           {everything.map((r) => (
             <li key={r.key} className="band" style={{ minHeight: rowHeight(r.size) }}>
-              {r.status === "ready" ? <TitleEdit row={r} editing={editing} setEditing={setEditing} setTitle={setTitle} /> : <span className="name">{r.title}</span>}
+              <span className="name">{r.name}</span>
+              {r.status === "ready" ? <TitleEdit row={r} editing={editing} setEditing={setEditing} setTitle={setTitle} /> : <span className="title">{r.title}</span>}
               <span className="size">{formatSize(r.size)}</span>
               <span className="pill">{priceLabel(r)}</span>
               {r.status === "ready" && <button type="button" className="btn-remove" aria-label={`Remove ${r.name} from the list`} onClick={() => drop(r.key)}>✕</button>}
@@ -260,7 +261,7 @@ export default function Upload() {
 
       {mounted && showAdv && ready.length > 0 && !reviewing && !running && (
         <div className="advanced" id="advanced">
-          <p className="muted">Applied to every file in this batch. Tags are public and permanent.</p>
+          <p className="muted">Tags are public, permanent and applied to all files in this batch.</p>
           <label>
             License
             <select value={license} onChange={(e) => setLicense(e.target.value)}>
@@ -285,14 +286,16 @@ export default function Upload() {
       {mounted && ready.length > 0 && !reviewing && !running && (
         <div className="totals">
           <div>
-            <strong>{totalsText(ready)}</strong>
             <div>Uploaded files can't be deleted.</div>
             {connected && paidReady.length > 0 && (
               <div>{balance.state === "ok" ? `Wallet balance: ${formatAr(balance.winston)}` : balance.state === "error" ? "Wallet balance unavailable" : "Checking balance…"}</div>
             )}
           </div>
           <div className="actions">
-          <button type="button" className="btn-ghost" aria-expanded={showAdv} aria-controls="advanced" onClick={() => setShowAdv(!showAdv)}>Advanced</button>
+          <button type="button" className="btn-ghost" aria-expanded={showAdv} aria-controls="advanced" onClick={() => setShowAdv(!showAdv)}>
+            {showAdv ? "Hide advanced" : "Advanced"}
+            <svg className="chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M6 15l6-6 6 6" /></svg>
+          </button>
           <button type="button" className="btn-primary" onClick={start} disabled={!!blocked || wallet.status === "connecting"} aria-describedby={blocked ? "block-why" : undefined}>
             {connected ? "Review and sign" : wallet.status === "connecting" ? "Connecting…" : "Connect Gleam to sign"}
           </button>

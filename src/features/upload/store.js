@@ -1,6 +1,6 @@
 // The uploader's state. Files live in memory only: a File can't be persisted, and a reload clears the list.
 import { create } from "zustand";
-import { contentType, fileKey, isFree, partitionFiles } from "./logic.js";
+import { contentType, fileKey, isFree, niceTitle, partitionFiles } from "./logic.js";
 import * as net from "./net.js";
 
 let tagId = 0;
@@ -12,7 +12,7 @@ export const makeRow = (file) => ({
   size: file.size,
   type: contentType(file),
   free: isFree(file.size),
-  title: file.name,
+  title: niceTitle(file.name),
   status: "ready",
   progress: null,
   id: null,

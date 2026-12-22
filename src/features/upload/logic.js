@@ -109,6 +109,12 @@ export function totalsText(rows) {
 // Gleam approvals: one for the whole free batch, one per paid file (`gleam.sign` takes one transaction).
 export const approvals = (rows) => (rows.some((r) => r.free) ? 1 : 0) + rows.filter((r) => !r.free).length;
 
+// "my_cool-file.v2.png" -> "My cool file v2": the default title for a file.
+export function niceTitle(name) {
+  const words = name.replace(/\.[^./]+$/, "").replace(/[_\-.]+/g, " ").replace(/\s+/g, " ").trim();
+  return words ? words[0].toUpperCase() + words.slice(1) : name;
+}
+
 export function shortAddress(a) {
   return a && a.length > 10 ? `${a.slice(0, 5)}…${a.slice(-3)}` : a || "";
 }

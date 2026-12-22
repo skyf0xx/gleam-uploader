@@ -4,7 +4,7 @@ import Arweave from "arweave";
 import { ArweaveSigner, createData } from "@dha-team/arbundles";
 import {
   FREE_LIMIT, UNCONFIRMED, approvals, buildTags, cleanCustomTags, contentType, endsWith, formatAr, formatSize, gleamInstallUrl, isFree,
-  isRejection, itemId, paidTotal, partitionFiles, planTags, priceLabel, rowHeight, shortAddress, tagProblem, totalsText,
+  isRejection, itemId, niceTitle, paidTotal, partitionFiles, planTags, priceLabel, rowHeight, shortAddress, tagProblem, totalsText,
 } from "./logic.js";
 import * as net from "./net.js";
 import { sendBatch } from "./send.js";
@@ -369,8 +369,11 @@ describe("rejection detection", () => {
 });
 
 describe("defaults", () => {
-  it("titles a new row with its file name", () => {
-    expect(makeRow(file("photo.jpeg", 10)).title).toBe("photo.jpeg");
+  it("titles a new row with a readable form of its file name", () => {
+    expect(makeRow(file("photo.jpeg", 10)).title).toBe("Photo");
+    expect(niceTitle("my_cool-file.v2.png")).toBe("My cool file v2");
+    expect(niceTitle("README")).toBe("README");
+    expect(niceTitle(".env")).toBe(".env");
   });
 
   it("reports Gleam missing at once when window.gleam is absent", async () => {
