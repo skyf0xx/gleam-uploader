@@ -133,8 +133,6 @@ export function totalsText(rows) {
   return parts.join(" · ");
 }
 
-// Gleam approvals: one for the whole free batch, one per paid file (`gleam.sign` takes one transaction).
-export const approvals = (rows) => (rows.some((r) => r.free) ? 1 : 0) + rows.filter((r) => !r.free).length;
 
 // "my_cool-file.v2.png" -> "My cool file v2": the default title for a file.
 export function niceTitle(name) {
@@ -159,6 +157,30 @@ const CustomTag = object({
 export const TitleField = pipe(string(), trim(), maxLength(200, "A title can be up to 200 characters"));
 
 // Custom tag rows from the drawer to tags. Fully blank rows are dropped; the rest must validate and not reuse a reserved name.
+// The one problem a custom tag row has, tied to the input that shows it, or null.
+export function tagRowError({ name, value }) {
+  const n = name.trim();
+  const v = value.trim();
+  if (!n && !v) return null;
+  if (!n) return { field: "name", message: "Add a name" };
+  if (RESERVED.includes(n.toLowerCase())) return { field: "name", message: "Set automatically" };
+  if (new TextEncoder().encode(n).length > 1024) return { field: "name", message: "Too long" };
+  if (!v) return { field: "value", message: "Add a value" };
+  if (new TextEncoder().encode(v).length > 3072) return { field: "value", message: "Too long" };
+  return null;
+}
+
+// What Gleam will ask: one request for every free file together, one per paid file.
+export function approvalText(rows) {
+  const free = rows.filter((r) => r.free).length;
+  const paid = rows.length - free;
+  const freeUp = free === 1 ? "upload" : "uploads";
+  if (!paid) return "Gleam will ask you to approve 1 free request.";
+  if (!free) return paid === 1 ? "Gleam will ask you to approve 1 request for the paid upload." : `Gleam will ask you to approve ${paid} requests, 1 for each paid upload.`;
+  if (paid === 1) return `Gleam will ask you to approve 2 requests: 1 for the free ${freeUp} and 1 for the paid upload.`;
+  return `Gleam will ask you to approve ${paid + 1} requests: 1 for the free ${freeUp} and 1 for each paid upload.`;
+}
+
 export function cleanCustomTags(rows) {
   const tags = [];
   const errors = [];

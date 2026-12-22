@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import Arweave from "arweave";
 import { ArweaveSigner, createData } from "@dha-team/arbundles";
 import {
-  FREE_LIMIT, UNCONFIRMED, approvals, buildTags, cleanCustomTags, contentType, endsWith, formatAr, formatSize, gleamInstallUrl, isFree,
+  FREE_LIMIT, UNCONFIRMED, approvalText, tagRowError, buildTags, cleanCustomTags, contentType, endsWith, formatAr, formatSize, gleamInstallUrl, isFree,
   IMPLIED, LICENSES, UDL, isRejection, itemId, niceTitle, paidTotal, partitionFiles, planTags, priceLabel, rowHeight, shortAddress, tagProblem, totalsText,
 } from "./logic.js";
 import * as net from "./net.js";
@@ -79,11 +79,6 @@ describe("prices and totals", () => {
     expect(totalsText([free, ok, loading])).toBe("3 files · 1 free · price loading…");
     expect(totalsText([free, ok, bad])).toBe("3 files · 1 free · price unavailable");
     expect(paidTotal([ok, bad]).winston).toBeNull();
-  });
-  it("counts approvals: one for the free batch plus one per paid file", () => {
-    expect(approvals([free, row({ name: "g" })])).toBe(1);
-    expect(approvals([free, ok, ok2])).toBe(3);
-    expect(approvals([ok])).toBe(1);
   });
 });
 
@@ -394,5 +389,23 @@ describe("defaults", () => {
     expect(await useWallet.getState().connect()).toBeNull();
     expect(useWallet.getState()).toMatchObject({ status: "missing", address: null });
     if (saved !== undefined) globalThis.gleam = saved;
+  });
+});
+
+describe("review and tag-row wording", () => {
+  const f = { free: true };
+  const p = { free: false };
+  it("says how many Gleam requests to expect", () => {
+    expect(approvalText([f, f])).toBe("Gleam will ask you to approve 1 free request.");
+    expect(approvalText([p])).toBe("Gleam will ask you to approve 1 request for the paid upload.");
+    expect(approvalText([f, p])).toBe("Gleam will ask you to approve 2 requests: 1 for the free upload and 1 for the paid upload.");
+    expect(approvalText([f, f, p, p])).toBe("Gleam will ask you to approve 3 requests: 1 for the free uploads and 1 for each paid upload.");
+  });
+  it("ties each tag-row problem to its input", () => {
+    expect(tagRowError({ name: "", value: "" })).toBeNull();
+    expect(tagRowError({ name: "A", value: "" })).toEqual({ field: "value", message: "Add a value" });
+    expect(tagRowError({ name: "", value: "v" })).toEqual({ field: "name", message: "Add a name" });
+    expect(tagRowError({ name: "Title", value: "v" })).toEqual({ field: "name", message: "Set automatically" });
+    expect(tagRowError({ name: "A", value: "v" })).toBeNull();
   });
 });

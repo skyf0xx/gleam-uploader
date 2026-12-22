@@ -2,7 +2,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { useMounted } from "../../lib/mounted.js";
-import { IMPLIED, LICENSES, UDL, UDL_COMMERCIAL, UDL_DERIVATION, UNCONFIRMED, approvals, niceTitle, formatAr, formatSize, gleamInstallUrl, hasId, paidTotal, planTags, priceLabel, rowHeight, shortAddress, totalsText } from "./logic.js";
+import { IMPLIED, LICENSES, UDL, UDL_COMMERCIAL, UDL_DERIVATION, UNCONFIRMED, approvalText, niceTitle, tagRowError, formatAr, formatSize, gleamInstallUrl, hasId, paidTotal, planTags, priceLabel, rowHeight, shortAddress, totalsText } from "./logic.js";
 import { fetchBalance } from "./net.js";
 import { sendBatch } from "./send.js";
 import { useUpload } from "./store.js";
@@ -66,8 +66,6 @@ export default function Upload() {
   const [msg, setMsg] = useState("");
   const [copied, setCopied] = useState("");
   const [balance, setBalance] = useState({ state: "idle" });
-  const [dry, setDry] = useState(false);
-  const [local, setLocal] = useState(false);
   const [installUrl, setInstallUrl] = useState("https://gleamwallet.app/download");
   const input = useRef(null);
   const reviewHead = useRef(null);
@@ -82,10 +80,6 @@ export default function Upload() {
 
   useEffect(() => {
     setInstallUrl(gleamInstallUrl(navigator.userAgent, location.href));
-    const host = location.hostname;
-    const isLocal = host === "localhost" || host === "127.0.0.1" || host === "[::1]";
-    setLocal(isLocal);
-    setDry(isLocal);
   }, []);
 
   // The header button is rendered by the layout; the island connects it and shows the short address.
@@ -131,6 +125,7 @@ export default function Upload() {
   // Why the main button can't go on, or "".
   let blocked = "";
   if (!ready.length) blocked = "";
+  else if (customRows.some(tagRowError)) blocked = "tags";
   else if (plan.problem) blocked = plan.problem;
   else if (total.state === "loading") blocked = "Waiting for prices.";
   else if (total.state === "error") blocked = "A price couldn't be loaded, so nothing can be signed yet.";
@@ -173,7 +168,7 @@ export default function Upload() {
     setMsg("Approve in Gleam. Keep this page open until every file is done.");
     const bal = balance.state === "ok" ? balance.winston : null;
     try {
-      await sendBatch({ rows: batch.map((r) => ({ key: r.key, file: r.file, free: r.free, tags: fresh.tagsFor(r) })), gleam, patch, dry, balance: bal });
+      await sendBatch({ rows: batch.map((r) => ({ key: r.key, file: r.file, free: r.free, tags: fresh.tagsFor(r) })), gleam, patch, balance: bal });
     } catch (e) {
       batch.forEach((r) => {
         const cur = useUpload.getState().rows.find((x) => x.key === r.key);
@@ -303,8 +298,24 @@ export default function Upload() {
             <legend>Custom tags</legend>
             {customRows.map((t, i) => (
               <div className="tagrow" key={t.id}>
-                <input aria-label={`Tag ${i + 1} name`} placeholder="Name" value={t.name} onChange={(e) => setTag(t.id, { name: e.target.value })} />
-                <input aria-label={`Tag ${i + 1} value`} placeholder="Value" value={t.value} onChange={(e) => setTag(t.id, { value: e.target.value })} />
+                {["name", "value"].map((field) => {
+                  const err = tagRowError(t);
+                  const bad = err?.field === field ? err.message : "";
+                  const label = field === "name" ? "Name" : "Value";
+                  return (
+                    <span className="field" key={field}>
+                      <input
+                        aria-label={`Tag ${i + 1} ${field}`}
+                        aria-invalid={bad ? "true" : undefined}
+                        aria-describedby={bad && t[field] ? `tag-${t.id}-${field}` : undefined}
+                        placeholder={bad || label}
+                        value={t[field]}
+                        onChange={(e) => setTag(t.id, { [field]: e.target.value })}
+                      />
+                      {bad && t[field] && <span className="field-err" id={`tag-${t.id}-${field}`}>{bad}</span>}
+                    </span>
+                  );
+                })}
                 <button type="button" className="btn-remove" aria-label={`Remove tag ${i + 1}`} onClick={() => removeTag(t.id)}>✕</button>
               </div>
             ))}
@@ -312,7 +323,6 @@ export default function Upload() {
           </fieldset>
         </div>
       )}
-      {mounted && plan.problem && !reviewing && !running && <p className="status bad" id="tag-problem">{plan.problem}</p>}
 
       {mounted && ready.length > 0 && !reviewing && !running && (
         <div className="totals">
@@ -327,13 +337,13 @@ export default function Upload() {
             {showAdv ? "Hide advanced" : "Advanced"}
             <svg className="chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M6 15l6-6 6 6" /></svg>
           </button>
-          <button type="button" className="btn-primary" onClick={start} disabled={!!blocked || wallet.status === "connecting"} aria-describedby={blocked ? "block-why" : undefined}>
+          <button type="button" className="btn-primary" onClick={start} disabled={!!blocked || wallet.status === "connecting"} aria-describedby={blocked && blocked !== "tags" ? "block-why" : undefined}>
             {connected ? "Review and sign" : wallet.status === "connecting" ? "Connecting…" : "Connect Gleam to sign"}
           </button>
           </div>
         </div>
       )}
-      {mounted && blocked && !reviewing && <p className="status bad" id="block-why">{blocked}{total.state === "error" && <> <button type="button" className="link" onClick={retryPrices}>Retry prices</button></>}</p>}
+      {mounted && blocked && blocked !== "tags" && !reviewing && <p className="status bad" id="block-why">{blocked}{total.state === "error" && <> <button type="button" className="link" onClick={retryPrices}>Retry prices</button></>}</p>}
 
       {mounted && (wallet.status === "missing" || wallet.status === "error") && (
         <p className="status bad">
@@ -350,15 +360,10 @@ export default function Upload() {
             ))}
           </ul>
           <p><strong>{totalsText(ready)}</strong></p>
-          <p>Gleam will ask you to approve {approvals(ready)} {approvals(ready) === 1 ? "request" : "requests"}{ready.some((r) => r.free) ? ` (the free files are one request${paidReady.length ? `, then ${paidReady.length} paid ${paidReady.length === 1 ? "file" : "files"} one by one` : ""})` : ""}. Prices come from arweave.net now; Gleam shows the final fee.</p>
+          <p>{approvalText(ready)}</p>
           <p className="warn-box"><strong>Uploads are permanent.</strong> Nobody can change or delete a file once it is uploaded, and anyone can read it.</p>
-          {local && (
-            <label className="check">
-              <input type="checkbox" checked={dry} onChange={(e) => setDry(e.target.checked)} /> Dry run: sign in Gleam but don't send (local testing)
-            </label>
-          )}
           <div className="row">
-            <button type="button" className="btn-primary" onClick={confirm}>{dry ? "Sign (dry run)" : "Sign and upload"}</button>
+            <button type="button" className="btn-primary" onClick={confirm}>Sign and upload</button>
             <button type="button" onClick={() => setReviewing(false)}>Back</button>
           </div>
         </section>
@@ -367,7 +372,7 @@ export default function Upload() {
       {mounted && settled && (
         <div className="totals">
           <div>
-            <strong>{rows.some((r) => r.status === "unconfirmed") ? "Some files need a check." : rows.every((r) => r.status === "signed") ? "Dry run complete." : "Upload finished."}</strong>
+            <strong>{rows.some((r) => r.status === "unconfirmed") ? "Some files need a check." : rows.every((r) => r.status === "signed") ? "Signed, not sent." : "Upload finished."}</strong>
             <div>Free files are served in about 10 seconds. Paid files confirm in about 20 minutes.</div>
           </div>
           <button type="button" className="btn-dark" onClick={() => moving(true, () => { reset(); setEditing(""); setShowAdv(false); setMsg(""); })}>Upload more</button>
