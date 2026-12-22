@@ -2,6 +2,7 @@
 import * as v from "valibot";
 
 export const GRAPHQL = "https://arweave.net/graphql";
+export const ARWEAVE = "https://arweave.net";
 export const APP_NAME = "Gleam Upload";
 export const PAGE_SIZE = 20;
 
@@ -82,4 +83,33 @@ export function parsePage(raw) {
 
 export function formatDate(seconds) {
   return seconds == null ? "" : new Date(seconds * 1000).toISOString().slice(0, 10);
+}
+
+// <offset>.arweave.net forms, shortest first: ceil(offset / 10^n) with a unit suffix, valid only inside the item's bytes.
+const UNITS = [["y", 24], ["z", 21], ["e", 18], ["p", 15], ["t", 12], ["g", 9], ["m", 6], ["k", 3]];
+export function shortForms(offset, size) {
+  const start = BigInt(offset), end = start + BigInt(size);
+  const forms = [];
+  for (const [unit, exp] of UNITS) {
+    const scale = 10n ** BigInt(exp);
+    const n = (start + scale - 1n) / scale;
+    if (n > 0n && n * scale < end) forms.push(`${n}${unit}`);
+  }
+  forms.push(String(start));
+  return forms.sort((a, b) => a.length - b.length);
+}
+
+// The item's weave offset and size from arweave.net, or null until its bundle is in a block.
+export async function placement(id, fetchImpl = fetch) {
+  const res = await fetchImpl(`${ARWEAVE}/~arweave@2.9/raw=${id}`, { method: "HEAD" }).catch(() => null);
+  const offset = res?.ok ? res.headers.get("offset") : null;
+  if (!offset || !/^\d+$/.test(offset)) return null;
+  const size = BigInt(res.headers.get("header-length") ?? 0) + BigInt(res.headers.get("data-length") ?? 0);
+  return size > 0n ? { offset, size: String(size) } : null;
+}
+
+// The short host for an item, e.g. "393364563600k.arweave.net", or null while it has no placement.
+export async function shortHost(id, fetchImpl = fetch) {
+  const at = await placement(id, fetchImpl);
+  return at ? `${shortForms(at.offset, at.size)[0]}.arweave.net` : null;
 }

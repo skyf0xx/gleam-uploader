@@ -1,6 +1,6 @@
 // The query, the checked parse, the row fields and the paging store with a fake arweave.net.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { APP_NAME, GRAPHQL, PAGE_SIZE, buildQuery, formatDate, parsePage, titleOf, toItem } from "./logic.js";
+import { APP_NAME, GRAPHQL, PAGE_SIZE, buildQuery, formatDate, parsePage, shortForms, shortHost, titleOf, toItem } from "./logic.js";
 import { fetchPage, useUploads } from "./store.js";
 
 const OWNER = "a".repeat(43);
@@ -203,5 +203,22 @@ describe("uploads store", () => {
     await useUploads.getState().load(OWNER);
     useUploads.getState().reset();
     expect(useUploads.getState()).toMatchObject({ address: null, items: [], status: "idle" });
+  });
+});
+
+describe("short offset links", () => {
+  it("picks the shortest form that lands inside the item", () => {
+    expect(shortForms("393364563599702", "1909")[0]).toBe("393364563600k");
+    expect(shortForms("1000", "1")).toEqual(["1k", "1000"]);
+    expect(shortForms("1001", "5")).toEqual(["1001"]);
+  });
+
+  it("reads the placement headers, and gives null before the item is in a block", async () => {
+    const headers = { offset: "393364563599702", "header-length": "1109", "data-length": "800" };
+    const ok = vi.fn(async () => ({ ok: true, headers: { get: (k) => headers[k] ?? null } }));
+    expect(await shortHost("ID", ok)).toBe("393364563600k.arweave.net");
+    expect(ok.mock.calls[0][0]).toBe("https://arweave.net/~arweave@2.9/raw=ID");
+    expect(await shortHost("ID", async () => ({ ok: false, headers: { get: () => null } }))).toBeNull();
+    expect(await shortHost("ID", async () => { throw new Error("offline"); })).toBeNull();
   });
 });

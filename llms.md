@@ -26,4 +26,6 @@ wallet uploaded with Gleam Upload, newest first, 20 at a time. It asks
 arweave.net GraphQL (https://arweave.net/graphql) for transactions owned by the
 wallet's address with the tag App-Name "Gleam Upload", free and paid alike, and
 reads Title, File-Name, Unix-Time and the block time from each result. A row
-with no block yet is marked Pending. Each row links to https://arweave.net/<id>.
+with no block yet is marked Pending and links to https://arweave.net/<id>. A
+confirmed row links to its short offset address, https://<offset>.arweave.net/,
+from the offset headers of a HEAD on https://arweave.net/~arweave@2.9/raw=<id>.

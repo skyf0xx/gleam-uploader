@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { useMounted } from "../../lib/mounted.js";
 import { formatSize, shortAddress } from "../upload/logic.js";
 import { useWallet } from "../upload/wallet.js";
-import { formatDate } from "./logic.js";
+import { formatDate, shortHost } from "./logic.js";
 import { useUploads } from "./store.js";
 
 // The header button belongs to the layout; this island connects it and shows the short address.
@@ -37,9 +37,30 @@ function useHeader(onRestored) {
   }, []);
 }
 
-function Row({ item, copied, onCopy }) {
+const hosts = new Map();
+
+// The short offset link once the item is in a block; the id link until then.
+function useShortHost(id, pending) {
+  const [host, setHost] = useState(() => hosts.get(id) ?? null);
+  useEffect(() => {
+    if (pending || host) return;
+    let live = true;
+    if (!hosts.has(id)) hosts.set(id, shortHost(id).catch(() => null));
+    Promise.resolve(hosts.get(id)).then((h) => {
+      if (!h) hosts.delete(id);
+      else hosts.set(id, h);
+      if (live && h) setHost(h);
+    });
+    return () => { live = false; };
+  }, [id, pending, host]);
+  return typeof host === "string" ? host : null;
+}
+
+function Row({ item }) {
   const date = formatDate(item.time);
   const name = item.fileName && item.fileName !== item.label ? item.fileName : "";
+  const host = useShortHost(item.id, item.pending);
+  const href = host ? `https://${host}/` : `https://arweave.net/${item.id}`;
   return (
     <li className="band">
       <span className="info">
@@ -50,8 +71,7 @@ function Row({ item, copied, onCopy }) {
       {date && <span className="size">{date}</span>}
       {item.pending && <span className="pill">Pending</span>}
       <span className="row-links">
-        <a className="pill" href={`https://arweave.net/${item.id}`} target="_blank" rel="noopener noreferrer">Open<span className="sr-only"> {item.label} (opens in a new tab)</span></a>
-        <button type="button" className="pill" onClick={() => onCopy(item.id)} aria-label={`Copy ID of ${item.label}`}>{copied?.id === item.id ? copied.text : "Copy ID"}</button>
+        <a className="pill" href={href} target="_blank" rel="noopener noreferrer">{host ?? `arweave.net/${item.id.slice(0, 8)}…`}<span className="sr-only"> {item.label} (opens in a new tab)</span></a>
       </span>
     </li>
   );
@@ -60,7 +80,6 @@ function Row({ item, copied, onCopy }) {
 export default function Uploads() {
   const mounted = useMounted();
   const [restored, setRestored] = useState(false);
-  const [copied, setCopied] = useState(null);
   const wallet = useWallet();
   const { items, status, error, hasNext, more, retry } = useUploads();
   useHeader(() => setRestored(true));
@@ -74,17 +93,6 @@ export default function Uploads() {
       useUploads.getState().reset();
     }
   }, [connected, address]);
-
-  const copy = async (id) => {
-    let text = "Copied";
-    try {
-      await navigator.clipboard.writeText(id);
-    } catch {
-      text = "Couldn't copy";
-    }
-    setCopied({ id, text });
-    setTimeout(() => setCopied((c) => (c?.id === id ? null : c)), 2000);
-  };
 
   if (!mounted || !restored) return <div className="uploads" />;
 
@@ -115,7 +123,7 @@ export default function Uploads() {
       {empty && <p>No uploads yet. <a href="./">Upload a file</a></p>}
       {items.length > 0 && (
         <ul className="bands">
-          {items.map((item) => <Row key={item.id} item={item} copied={copied} onCopy={copy} />)}
+          {items.map((item) => <Row key={item.id} item={item} />)}
         </ul>
       )}
       {items.length > 0 && hasNext && (
