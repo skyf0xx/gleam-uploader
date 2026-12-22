@@ -1,6 +1,6 @@
 // The query, the checked parse, the row fields and the paging store with a fake arweave.net.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { APP_NAME, GRAPHQL, PAGE_SIZE, buildQuery, formatDate, parsePage, shortForms, shortHost, timeAgo, titleOf, toItem } from "./logic.js";
+import { APP_NAME, GRAPHQL, PAGE_SIZE, buildQuery, formatDate, formatFull, parsePage, pendingNote, shortForms, shortHost, timeAgo, titleOf, toItem } from "./logic.js";
 import { fetchPage, useUploads } from "./store.js";
 
 const OWNER = "a".repeat(43);
@@ -112,6 +112,20 @@ describe("row fields", () => {
     expect(ago(800 * 86400)).toBe("2 years ago");
     expect(timeAgo(null)).toBe("");
   });
+  it("words how long a pending item has left", () => {
+    const now = 1_700_000_000_000;
+    const at = (s) => pendingNote(1_700_000_000 - s, now);
+    expect(at(0)).toBe("About 20 min left");
+    expect(at(5 * 60 + 30)).toBe("About 15 min left");
+    expect(at(19 * 60 + 30)).toBe("Any minute now");
+    expect(at(40 * 60)).toBe("Any minute now");
+    expect(at(3 * 3600)).toBe("Taking longer than usual");
+    expect(pendingNote(null, now)).toBe("Confirming");
+  });
+  it("gives a full date for the hover title, empty when unknown", () => {
+    expect(formatFull(1700000500)).toMatch(/2023/);
+    expect(formatFull(null)).toBe("");
+  });
   it("has no size when the node lacks data", () => {
     expect(toItem(node("s", { data: null })).size).toBeNull();
   });
@@ -208,6 +222,34 @@ describe("uploads store", () => {
     expect(s.address).toBe(OTHER);
     expect(s.items.map((i) => i.id)).toEqual(["new"]);
     expect(JSON.parse(fake.mock.calls[1][1].body).variables.owner).toBe(OTHER);
+  });
+
+  it("refreshes the rows in place, turning a pending item confirmed", async () => {
+    const fake = vi.fn()
+      .mockResolvedValueOnce(reply(page([node("a", { block: null }), node("b")], true)))
+      .mockResolvedValueOnce(reply(page([node("c")])))
+      .mockResolvedValueOnce(reply(page([node("new"), node("a"), node("b")])));
+    vi.stubGlobal("fetch", fake);
+    await useUploads.getState().load(OWNER);
+    await useUploads.getState().more();
+    expect(useUploads.getState().items[0].pending).toBe(true);
+    await useUploads.getState().refresh();
+    expect(JSON.parse(fake.mock.calls[2][1].body).variables.after).toBeNull();
+    const s = useUploads.getState();
+    expect(s.items.map((i) => i.id)).toEqual(["a", "b", "c"]);
+    expect(s.items[0].pending).toBe(false);
+    expect(s.hasNext).toBe(false);
+  });
+
+  it("keeps the rows when a refresh fails, and skips it unless loaded", async () => {
+    const fake = vi.fn().mockResolvedValueOnce(reply(page([node("a", { block: null })]))).mockRejectedValueOnce(new Error("offline"));
+    vi.stubGlobal("fetch", fake);
+    await useUploads.getState().refresh();
+    expect(fake).not.toHaveBeenCalled();
+    await useUploads.getState().load(OWNER);
+    await useUploads.getState().refresh();
+    expect(useUploads.getState()).toMatchObject({ status: "loaded", error: "" });
+    expect(useUploads.getState().items[0].pending).toBe(true);
   });
 
   it("clears everything on reset", async () => {

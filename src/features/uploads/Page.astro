@@ -10,18 +10,24 @@ import Uploads from "./Uploads.jsx";
 <style is:global>
   [data-feature="uploads"] h1 { font-size: clamp(1.75rem, 1.2rem + 2.2vw, 2.5rem); margin-bottom: 1.5rem; }
   [data-feature="uploads"] .uploads { min-height: 8rem; }
-  [data-feature="uploads"] .bands { margin-inline: calc(50% - 50vw); }
-  [data-feature="uploads"] .band { padding-inline: max(1.25rem, calc(50vw - var(--wrap) / 2 + 1.25rem)); }
-  body:has([data-feature="uploads"]) { overflow-x: clip; }
-  [data-feature="uploads"] .info { flex: 1 1 14rem; min-width: 0; display: flex; flex-direction: column; }
-  [data-feature="uploads"] .title { font-weight: 800; overflow-wrap: anywhere; }
-  [data-feature="uploads"] .file { font-size: 0.9rem; font-weight: 500; overflow-wrap: anywhere; }
-  [data-feature="uploads"] .band .size, [data-feature="uploads"] .band .when { font-family: var(--mono); font-weight: 500; font-variant-numeric: tabular-nums; }
+  [data-feature="uploads"] .entries { list-style: none; margin: 0; padding: 0; background: var(--paper); border: 3px solid var(--ink); border-radius: var(--radius); overflow: hidden; }
+  [data-feature="uploads"] .entry { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 1rem; padding: 1rem 1.25rem; }
+  [data-feature="uploads"] .entry + .entry { border-top: 1px solid #d1d5db; }
+  [data-feature="uploads"] .entry:hover { background: #f5f3ff; }
+  [data-feature="uploads"] .entry:has(.title:focus-visible) { outline: 3px solid var(--ink); outline-offset: -3px; }
+  [data-feature="uploads"] .info { flex: 1 1 100%; min-width: 0; display: flex; flex-direction: column; }
+  [data-feature="uploads"] .title { font-weight: 800; color: var(--ink); text-decoration: none; overflow-wrap: anywhere; }
+  [data-feature="uploads"] .title::after { content: ""; position: absolute; inset: 0; }
+  [data-feature="uploads"] .title:focus-visible { outline: none; box-shadow: none; }
+  [data-feature="uploads"] .entry:hover .title { text-decoration: underline; text-decoration-color: var(--accent); }
+  [data-feature="uploads"] .file { font-size: 0.9rem; color: var(--muted); overflow-wrap: anywhere; }
+  [data-feature="uploads"] .size, [data-feature="uploads"] .when, [data-feature="uploads"] .where, [data-feature="uploads"] .eta { font-family: var(--mono); font-size: 0.9rem; font-weight: 500; font-variant-numeric: tabular-nums; color: var(--muted); }
+  [data-feature="uploads"] .where { overflow-wrap: anywhere; }
+  [data-feature="uploads"] .state { display: inline-flex; align-items: center; gap: 0.6rem; flex-wrap: wrap; }
+  [data-feature="uploads"] .state .pill { background: var(--yellow); position: relative; z-index: 1; }
   @media (min-width: 761px) {
-    [data-feature="uploads"] .band { display: grid; grid-template-columns: minmax(0, 1fr) 5.5rem 9.5rem 6rem 16rem; gap: 1rem; align-items: center; }
-    [data-feature="uploads"] .band .size { text-align: right; }
-    [data-feature="uploads"] .band .when { text-align: right; }
+    [data-feature="uploads"] .entry { display: grid; grid-template-columns: minmax(0, 1fr) 5.5rem 8.5rem 15rem; }
+    [data-feature="uploads"] .size, [data-feature="uploads"] .when { text-align: right; }
   }
-  [data-feature="uploads"] .row-links a { color: inherit; font-family: var(--mono); font-weight: 700; text-decoration: underline; text-underline-offset: 4px; }
   [data-feature="uploads"] .more { display: flex; justify-content: center; padding-top: 1.5rem; }
 </style>

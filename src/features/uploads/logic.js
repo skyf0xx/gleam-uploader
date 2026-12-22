@@ -96,6 +96,22 @@ export function timeAgo(seconds, now = Date.now()) {
   return AGO.format(-Math.floor(diff / size), unit);
 }
 
+// How long a pending item has left: arweave.net confirms in about 20 minutes. `seconds` is its Unix-Time tag, `now` is in ms.
+export const CONFIRM_SECONDS = 20 * 60;
+export function pendingNote(seconds, now = Date.now()) {
+  if (seconds == null) return "Confirming";
+  const elapsed = now / 1000 - seconds;
+  const left = Math.ceil((CONFIRM_SECONDS - elapsed) / 60);
+  if (left > 1) return `About ${left} min left`;
+  if (elapsed < 3 * CONFIRM_SECONDS) return "Any minute now";
+  return "Taking longer than usual";
+}
+
+// The full local date and time, for the hover title of a relative age.
+export function formatFull(seconds) {
+  return seconds == null ? "" : new Date(seconds * 1000).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
+}
+
 // <offset>.arweave.net forms, shortest first: ceil(offset / 10^n) with a unit suffix, valid only inside the item's bytes.
 const UNITS = [["y", 24], ["z", 21], ["e", 18], ["p", 15], ["t", 12], ["g", 9], ["m", 6], ["k", 3]];
 export function shortForms(offset, size) {

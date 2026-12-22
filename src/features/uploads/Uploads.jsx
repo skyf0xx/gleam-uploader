@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { useMounted } from "../../lib/mounted.js";
 import { formatSize, shortAddress } from "../upload/logic.js";
 import { useWallet } from "../upload/wallet.js";
-import { formatDate, shortHost, timeAgo } from "./logic.js";
+import { formatDate, formatFull, pendingNote, shortHost, timeAgo } from "./logic.js";
 import { useUploads } from "./store.js";
 
 // The header button belongs to the layout; this island connects it and shows the short address.
@@ -60,23 +60,49 @@ function useShortHost(id, pending) {
   return typeof host === "string" ? host : null;
 }
 
-function Row({ item }) {
+// While any row is pending: re-read the list and re-word the ages every minute, while the tab is visible.
+const POLL_MS = 60_000;
+function usePoll(active) {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    if (!active) return;
+    const tick = () => {
+      if (document.hidden) return;
+      setNow(Date.now());
+      useUploads.getState().refresh();
+    };
+    const id = setInterval(tick, POLL_MS);
+    document.addEventListener("visibilitychange", tick);
+    return () => {
+      clearInterval(id);
+      document.removeEventListener("visibilitychange", tick);
+    };
+  }, [active]);
+  return now;
+}
+
+// The whole row opens the upload: the title link stretches over it.
+function Row({ item, now }) {
   const date = formatDate(item.time);
   const name = item.fileName && item.fileName !== item.label ? item.fileName : "";
   const host = useShortHost(item.id, item.pending);
   const href = host ? `https://${host}/` : `https://arweave.net/${item.id}`;
   return (
-    <li className="band">
+    <li className="entry">
       <span className="info">
-        <span className="title">{item.label}</span>
+        <a className="title" href={href} target="_blank" rel="noopener noreferrer">{item.label}<span className="sr-only"> (opens in a new tab)</span></a>
         {name && <span className="file">{name}</span>}
       </span>
       <span className="size">{item.size != null ? formatSize(item.size) : ""}</span>
-      {date ? <time className="when" dateTime={date} title={date}>{timeAgo(item.time)}</time> : <span className="when" />}
-      <span className="state">{item.pending && <span className="pill">Pending</span>}</span>
-      <span className="row-links">
-        <a href={href} target="_blank" rel="noopener noreferrer">{host ?? `arweave.net/${item.id.slice(0, 8)}…`}<span className="sr-only"> {item.label} (opens in a new tab)</span></a>
-      </span>
+      {date ? <time className="when" dateTime={date} title={formatFull(item.time)}>{timeAgo(item.time, now)}</time> : <span className="when" />}
+      {item.pending ? (
+        <span className="state">
+          <span className="pill" title="Waiting for arweave.net to confirm it, about 20 minutes">Pending</span>
+          <span className="eta">{pendingNote(item.time, now)}</span>
+        </span>
+      ) : (
+        <span className="where">{host ?? `arweave.net/${item.id.slice(0, 8)}…`}</span>
+      )}
     </li>
   );
 }
@@ -87,6 +113,7 @@ export default function Uploads() {
   const wallet = useWallet();
   const { items, status, error, hasNext, more, retry } = useUploads();
   useHeader(() => setRestored(true));
+  const now = usePoll(items.some((i) => i.pending));
 
   const { address } = wallet;
   const connected = wallet.status === "connected" && !!address;
@@ -126,8 +153,8 @@ export default function Uploads() {
       )}
       {empty && <p>No uploads yet. <a href="./">Upload a file</a></p>}
       {items.length > 0 && (
-        <ul className="bands">
-          {items.map((item) => <Row key={item.id} item={item} />)}
+        <ul className="entries">
+          {items.map((item) => <Row key={item.id} item={item} now={now} />)}
         </ul>
       )}
       {items.length > 0 && hasNext && (
