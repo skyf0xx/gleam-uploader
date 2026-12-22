@@ -23,6 +23,7 @@ export const makeRow = (file) => ({
 export const useUpload = create((set, get) => ({
   rows: [],
   license: "",
+  udl: { commercial: "Allowed-With-Credit", derivation: "Allowed-With-Credit" },
   customRows: [],
   notice: "",
   patch: (key, fields) => set({ rows: get().rows.map((r) => (r.key === key ? { ...r, ...fields } : r)) }),
@@ -52,6 +53,7 @@ export const useUpload = create((set, get) => ({
   remove: (key) => set({ rows: get().rows.filter((r) => r.key !== key) }),
   setTitle: (key, title) => get().patch(key, { title }),
   setLicense: (license) => set({ license }),
+  setUdl: (fields) => set({ udl: { ...get().udl, ...fields } }),
   addTag: () => set({ customRows: [...get().customRows, { id: ++tagId, name: "", value: "" }] }),
   setTag: (id, fields) => set({ customRows: get().customRows.map((t) => (t.id === id ? { ...t, ...fields } : t)) }),
   removeTag: (id) => set({ customRows: get().customRows.filter((t) => t.id !== id) }),

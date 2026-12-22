@@ -58,12 +58,17 @@ import Upload from "./Upload.jsx";
   [data-feature="upload"] .advanced { margin-inline: calc(50% - 50vw); padding: 1.25rem max(1.25rem, calc(50vw - var(--wrap) / 2 + 1.25rem)) 1.5rem; background: var(--paper); display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.5rem 2.5rem; align-items: start; }
   [data-feature="upload"] .advanced > p { grid-column: 1 / -1; margin: 0; }
   [data-feature="upload"] .advanced label, [data-feature="upload"] .advanced fieldset { margin: 0; }
-  @media (max-width: 760px) { [data-feature="upload"] .advanced { grid-template-columns: minmax(0, 1fr); } }
+  [data-feature="upload"] .advanced fieldset { grid-column: 2; grid-row: 2 / span 2; }
+  [data-feature="upload"] .advanced .udl { grid-column: 1; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 1rem; }
+  @media (max-width: 760px) {
+    [data-feature="upload"] .advanced { grid-template-columns: minmax(0, 1fr); }
+    [data-feature="upload"] .advanced fieldset { grid-column: 1; grid-row: auto; }
+  }
   [data-feature="upload"] .btn-ghost { display: inline-flex; align-items: center; gap: 0.5rem; }
   [data-feature="upload"] .btn-ghost .chev { transform: rotate(180deg); }
   [data-feature="upload"] .btn-ghost[aria-expanded="true"] .chev { transform: none; }
   [data-feature="upload"] .advanced select { width: 100%; min-height: 44px; margin-top: 0.3rem; padding: 0 0.8rem; border: 2px solid var(--ink); border-radius: 12px; background: var(--paper); color: var(--ink); }
-  [data-feature="upload"] .advanced fieldset { border: 0; padding: 0; margin: 1rem 0 0.5rem; }
+  [data-feature="upload"] .advanced fieldset { border: 0; padding: 0; margin: 0; }
   [data-feature="upload"] .advanced legend { float: left; width: 100%; margin-bottom: 0.3rem; font-weight: 700; padding: 0; }
   [data-feature="upload"] .advanced legend + * { clear: both; }
   [data-feature="upload"] .tagrow { display: grid; grid-template-columns: 1fr 1fr 44px; gap: 0.5rem; margin: 0.5rem 0; align-items: center; }

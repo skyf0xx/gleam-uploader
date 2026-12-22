@@ -4,7 +4,7 @@ import Arweave from "arweave";
 import { ArweaveSigner, createData } from "@dha-team/arbundles";
 import {
   FREE_LIMIT, UNCONFIRMED, approvals, buildTags, cleanCustomTags, contentType, endsWith, formatAr, formatSize, gleamInstallUrl, isFree,
-  isRejection, itemId, niceTitle, paidTotal, partitionFiles, planTags, priceLabel, rowHeight, shortAddress, tagProblem, totalsText,
+  UDL, isRejection, itemId, niceTitle, paidTotal, partitionFiles, planTags, priceLabel, rowHeight, shortAddress, tagProblem, totalsText,
 } from "./logic.js";
 import * as net from "./net.js";
 import { sendBatch } from "./send.js";
@@ -97,10 +97,16 @@ describe("content type", () => {
 });
 
 describe("tags", () => {
-  it("builds tags in order and skips empty title and license", () => {
-    expect(buildTags({ type: "text/plain" })).toEqual([{ name: "Content-Type", value: "text/plain" }, { name: "App-Name", value: "Gleam Upload" }]);
-    const t = buildTags({ type: "image/png", title: "  Hi ", license: "CC0-1.0", custom: [{ name: "Topic", value: "x" }] });
-    expect(t.map((x) => `${x.name}=${x.value}`)).toEqual(["Content-Type=image/png", "App-Name=Gleam Upload", "Title=Hi", "License=CC0-1.0", "Topic=x"]);
+  it("builds the automatic tags in order and skips empty ones", () => {
+    expect(buildTags({ type: "text/plain" }).map((x) => `${x.name}=${x.value}`)).toEqual(["Content-Type=text/plain", "App-Name=Gleam Upload", "App-Version=1.0.0", "Type=file"]);
+    const t = buildTags({ type: "image/png", name: "hi.png", title: "  Hi ", license: "CC0-1.0", custom: [{ name: "Topic", value: "x" }], time: 1700000000 });
+    expect(t.map((x) => `${x.name}=${x.value}`)).toEqual(["Content-Type=image/png", "App-Name=Gleam Upload", "App-Version=1.0.0", "Type=file", "File-Name=hi.png", "Title=Hi", "Unix-Time=1700000000", "License=CC0-1.0", "Topic=x"]);
+  });
+  it("adds UDL terms only with the UDL, and none for not allowed", () => {
+    const udl = { commercial: "Allowed-With-Credit", derivation: "" };
+    expect(buildTags({ type: "a/b", license: UDL, udl }).slice(-2)).toEqual([{ name: "License", value: UDL }, { name: "Commercial-Use", value: "Allowed-With-Credit" }]);
+    expect(buildTags({ type: "a/b", license: "CC-BY-NC-4.0", udl }).at(-1)).toEqual({ name: "License", value: "CC-BY-NC-4.0" });
+    expect(cleanCustomTags([{ name: "Derivation", value: "x" }]).errors[0]).toMatch(/set by the page/);
   });
   it("drops blank rows and rejects half-filled, reserved and oversized ones", () => {
     expect(cleanCustomTags([{ name: "", value: "" }, { name: " A ", value: " b " }])).toEqual({ tags: [{ name: "A", value: "b" }], errors: [] });
@@ -120,7 +126,7 @@ describe("tags", () => {
     const rows = [row({ name: "a", title: "ok" }), row({ name: "b", title: "t".repeat(201) })];
     const p = planTags(rows, { license: "", customRows: [] });
     expect(p.problem).toMatch(/^b:/);
-    expect(p.tagsFor(rows[0]).map((t) => t.name)).toEqual(["Content-Type", "App-Name", "Title"]);
+    expect(p.tagsFor(rows[0]).map((t) => t.name)).toEqual(["Content-Type", "App-Name", "App-Version", "Type", "File-Name", "Title", "Unix-Time"]);
   });
 });
 

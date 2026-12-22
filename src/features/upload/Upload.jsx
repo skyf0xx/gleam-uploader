@@ -2,7 +2,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { useMounted } from "../../lib/mounted.js";
-import { LICENSES, UNCONFIRMED, approvals, niceTitle, formatAr, formatSize, gleamInstallUrl, hasId, paidTotal, planTags, priceLabel, rowHeight, shortAddress, totalsText } from "./logic.js";
+import { LICENSES, UDL, UDL_COMMERCIAL, UDL_DERIVATION, UNCONFIRMED, approvals, niceTitle, formatAr, formatSize, gleamInstallUrl, hasId, paidTotal, planTags, priceLabel, rowHeight, shortAddress, totalsText } from "./logic.js";
 import { fetchBalance } from "./net.js";
 import { sendBatch } from "./send.js";
 import { useUpload } from "./store.js";
@@ -55,7 +55,7 @@ function TitleEdit({ row, editing, setEditing, setTitle }) {
 
 export default function Upload() {
   const mounted = useMounted();
-  const { rows, license, customRows, notice, addFiles, remove, setTitle, setLicense, addTag, setTag, removeTag, patch, checkRow, retryPrices, reset } = useUpload();
+  const { rows, license, udl, customRows, notice, addFiles, remove, setTitle, setLicense, setUdl, addTag, setTag, removeTag, patch, checkRow, retryPrices, reset } = useUpload();
   const wallet = useWallet();
   const [over, setOver] = useState(false);
   const [editing, setEditing] = useState("");
@@ -77,7 +77,7 @@ export default function Upload() {
   const settled = rows.length > 0 && !ready.length && !active;
   const paidReady = ready.filter((r) => !r.free);
   const total = paidTotal(ready);
-  const plan = useMemo(() => planTags(ready, { license, customRows }), [ready, license, customRows]);
+  const plan = useMemo(() => planTags(ready, { license, udl, customRows }), [ready, license, udl, customRows]);
   const connected = wallet.status === "connected";
 
   useEffect(() => {
@@ -98,6 +98,8 @@ export default function Upload() {
     const paint = (s) => {
       btn.textContent = s.status === "connected" ? shortAddress(s.address) : s.status === "connecting" ? "Connecting…" : "Connect Gleam";
       btn.title = s.address ?? "";
+      const link = document.querySelector("[data-uploads-link]");
+      if (link) link.hidden = s.status !== "connected";
     };
     btn.addEventListener("click", onClick);
     paint(useWallet.getState());
@@ -163,7 +165,8 @@ export default function Upload() {
   const confirm = async () => {
     const gleam = globalThis.gleam;
     const batch = useUpload.getState().rows.filter((r) => r.status === "ready");
-    const fresh = planTags(batch, { license: useUpload.getState().license, customRows: useUpload.getState().customRows });
+    const { license: lic, udl: terms, customRows: custom } = useUpload.getState();
+    const fresh = planTags(batch, { license: lic, udl: terms, customRows: custom });
     setReviewing(false);
     if (!gleam || fresh.problem) return setMsg(fresh.problem ?? "Gleam isn't available.");
     setRunning(true);
@@ -268,6 +271,22 @@ export default function Upload() {
               {LICENSES.map((l) => <option key={l.value} value={l.value}>{l.label}</option>)}
             </select>
           </label>
+          {license === UDL && (
+            <div className="udl">
+              <label>
+                Commercial use
+                <select value={udl.commercial} onChange={(e) => setUdl({ commercial: e.target.value })}>
+                  {UDL_COMMERCIAL.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+                </select>
+              </label>
+              <label>
+                Derivatives
+                <select value={udl.derivation} onChange={(e) => setUdl({ derivation: e.target.value })}>
+                  {UDL_DERIVATION.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+                </select>
+              </label>
+            </div>
+          )}
           <fieldset>
             <legend>Custom tags</legend>
             {customRows.map((t, i) => (

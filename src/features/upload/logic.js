@@ -4,16 +4,34 @@ import { check, maxLength, minLength, object, pipe, safeParse, string, trim } fr
 export const FREE_LIMIT = 100 * 1000;
 export const MAX_FILE = 256 * 1000 * 1000;
 export const APP_NAME = "Gleam Upload";
+export const APP_VERSION = "1.0.0";
+// The Universal Data License: its tag terms are Commercial-Use and Derivation; no tag means not allowed.
+export const UDL = "yRj4a5KMctX_uOmKWCFJIjmY8DeJcusVk6-HzLiM_t8";
 export const TAG_BYTES = 2048;
 export const MAX_CUSTOM_TAGS = 20;
-export const RESERVED = ["content-type", "app-name", "title", "license"];
+export const RESERVED = ["content-type", "app-name", "app-version", "type", "file-name", "title", "unix-time", "license", "commercial-use", "derivation"];
 
 export const LICENSES = [
   { value: "", label: "None" },
   { value: "CC0-1.0", label: "CC0 (public domain)" },
   { value: "CC-BY-4.0", label: "CC BY 4.0" },
   { value: "CC-BY-SA-4.0", label: "CC BY-SA 4.0" },
+  { value: "CC-BY-NC-4.0", label: "CC BY-NC 4.0" },
+  { value: UDL, label: "Universal Data License (UDL)" },
   { value: "All Rights Reserved", label: "All rights reserved" },
+];
+
+export const UDL_COMMERCIAL = [
+  { value: "", label: "Not allowed" },
+  { value: "Allowed", label: "Allowed" },
+  { value: "Allowed-With-Credit", label: "Allowed with credit" },
+];
+
+export const UDL_DERIVATION = [
+  { value: "", label: "Not allowed" },
+  { value: "Allowed-With-Credit", label: "Allowed with credit" },
+  { value: "Allowed-With-Indication", label: "Allowed if marked as changed" },
+  { value: "Allowed-With-License-Passthrough", label: "Allowed under the same license" },
 ];
 
 const TYPES = {
@@ -146,10 +164,19 @@ export function cleanCustomTags(rows) {
 }
 
 // Tags for one file, in order: Content-Type, App-Name, Title, License, then the custom ones.
-export function buildTags({ type, title = "", license = "", custom = [] }) {
-  const tags = [{ name: "Content-Type", value: type }, { name: "App-Name", value: APP_NAME }];
+export function buildTags({ type, name = "", title = "", license = "", udl = {}, custom = [], time }) {
+  const tags = [
+    { name: "Content-Type", value: type },
+    { name: "App-Name", value: APP_NAME },
+    { name: "App-Version", value: APP_VERSION },
+    { name: "Type", value: "file" },
+  ];
+  if (name) tags.push({ name: "File-Name", value: name });
   if (title.trim()) tags.push({ name: "Title", value: title.trim() });
+  if (time != null) tags.push({ name: "Unix-Time", value: String(time) });
   if (license) tags.push({ name: "License", value: license });
+  if (license === UDL && udl.commercial) tags.push({ name: "Commercial-Use", value: udl.commercial });
+  if (license === UDL && udl.derivation) tags.push({ name: "Derivation", value: udl.derivation });
   return [...tags, ...custom];
 }
 
@@ -164,10 +191,11 @@ export function tagProblem(name, tags) {
 }
 
 // Tags of every row plus the first problem found, if any.
-export function planTags(rows, { license, customRows }) {
+export function planTags(rows, { license, udl = {}, customRows, time = Math.floor(Date.now() / 1000) }) {
   const { tags: custom, errors } = cleanCustomTags(customRows);
-  const problem = errors[0] ?? rows.map((r) => tagProblem(r.name, buildTags({ type: r.type, title: r.title, license, custom }))).find(Boolean) ?? null;
-  return { custom, problem, tagsFor: (r) => buildTags({ type: r.type, title: r.title, license, custom }) };
+  const tagsFor = (r) => buildTags({ type: r.type, name: r.name, title: r.title, license, udl, custom, time });
+  const problem = errors[0] ?? rows.map((r) => tagProblem(r.name, tagsFor(r))).find(Boolean) ?? null;
+  return { custom, problem, tagsFor };
 }
 
 export const b64url = (u8) => {
