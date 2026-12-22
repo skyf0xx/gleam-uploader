@@ -209,7 +209,6 @@ export default function Upload() {
           onDrop={onDrop}
         >
           <strong>{rows.length ? "Drop more files here" : "Drop your files here"}</strong>
-          <span className="muted">or click to choose · free up to 100 KB each</span>
           <input
             ref={input}
             id="upload-files"
