@@ -1,0 +1,26 @@
+---
+// The landing page. Real content belongs in the HTML (crawlers, link previews
+// and agents read it); interactive parts are islands with a build-time snapshot.
+// Features added with --on-index render here as sections, in app.json order,
+// from src/features/<name>/Index.astro.
+import Base from "../layouts/Base.astro";
+import Credit from "../components/Credit.astro";
+import app from "../../app.json";
+
+const found = import.meta.glob("../features/*/Index.astro", { eager: true });
+const sections = Object.entries(app.features)
+  .filter(([, f]) => f.index)
+  .map(([name]) => found[`../features/${name}/Index.astro`]?.default)
+  .filter(Boolean);
+---
+<Base title="{{NAME}}" description="{{DESCRIPTION}}">
+  <h1>{{NAME}}</h1>
+  <p>{{DESCRIPTION}}</p>
+  {sections.map((Section) => <Section />)}
+  <nav class="sections" aria-label="Sections">
+    <ul class="links">
+      <!-- feature links: one per feature page -->
+    </ul>
+  </nav>
+  <Credit />
+</Base>

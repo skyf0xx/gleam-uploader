@@ -1,0 +1,13 @@
+---
+import Base from "../layouts/Base.astro";
+import {{Feature}} from "../features/{{feature}}/{{Feature}}.jsx";
+import { snapshot } from "../lib/snapshot.js";
+
+// The HTML carries the list as of the build; the island then goes live.
+const data = await snapshot("{{Feature}}List");
+const builtAt = new Date().toISOString();
+---
+<Base title="{{TITLE}} · {{NAME}}" description="{{TITLE}}">
+  <h1>{{TITLE}}</h1>
+  <{{Feature}} client:load snapshot={data} builtAt={builtAt} />
+</Base>

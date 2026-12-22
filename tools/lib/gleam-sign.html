@@ -1,0 +1,221 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>__LABEL__</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg viewBox=%220 0 523 597%22 version=%221.1%22 xmlns=%22http://www.w3.org/2000/svg%22 %3E%3Cpath fill=%22rgb(138,91,244)%22 stroke=%22rgb(138,91,244)%22 stroke-width=%221%22 opacity=%221%22 d=%22M 265.5 6 L 514 149.5 L 417.5 205 L 265 116.5 L 265.5 6 Z %22 /%3E%3Cpath fill=%22rgb(216,69,238)%22 stroke=%22rgb(216,69,238)%22 stroke-width=%221%22 opacity=%221%22 d=%22M 255.5 7 L 257 7.5 L 256.5 117 L 103.5 205 L 9 149.5 L 255.5 7 Z %22 /%3E%3Cpath fill=%22rgb(6,181,211)%22 stroke=%22rgb(6,181,211)%22 stroke-width=%221%22 opacity=%221%22 d=%22M 515.5 157 L 517 157.5 L 516.5 443 L 422 388.5 L 422.5 211 L 515.5 157 Z %22 /%3E%3Cpath fill=%22rgb(237,62,92)%22 stroke=%22rgb(237,62,92)%22 stroke-width=%221%22 opacity=%221%22 d=%22M 256.5 6 L 258 6.5 L 257.5 116 L 257 7.5 L 256.5 6 Z %22 /%3E%3Cpath fill=%22rgb(237,62,92)%22 stroke=%22rgb(237,62,92)%22 stroke-width=%221%22 opacity=%221%22 d=%22M 4.5 156 L 100 210.5 L 101 387.5 L 99.5 390 L 4.5 444 L 4.5 156 Z %22 /%3E%3Cpath fill=%22rgb(16,180,127)%22 stroke=%22rgb(16,180,127)%22 stroke-width=%221%22 opacity=%221%22 d=%22M 264.5 6 L 265 115.5 L 264 115.5 L 264.5 6 Z %22 /%3E%3Cpath fill=%22rgb(16,180,127)%22 stroke=%22rgb(16,180,127)%22 stroke-width=%221%22 opacity=%221%22 d=%22M 516.5 156 L 518 156.5 L 517.5 444 L 516 443.5 L 517 157.5 L 516.5 156 Z %22 /%3E%3Cpath fill=%22rgb(16,180,127)%22 stroke=%22rgb(16,180,127)%22 stroke-width=%221%22 opacity=%221%22 d=%22M 421.5 212 L 422 387.5 L 421 387.5 L 421.5 212 Z %22 /%3E%3Cpath fill=%22rgb(16,180,127)%22 stroke=%22rgb(16,180,127)%22 stroke-width=%221%22 opacity=%221%22 d=%22M 417.5 395 L 513 449.5 L 512.5 451 L 264.5 594 L 264 484.5 L 417.5 395 Z %22 /%3E%3Cpath fill=%22rgb(243,156,11)%22 stroke=%22rgb(243,156,11)%22 stroke-width=%221%22 opacity=%221%22 d=%22M 102.5 395 L 258 484.5 L 257.5 594 L 8 450.5 L 102.5 395 Z %22 /%3E%3C/svg%3E" type="image/svg+xml">
+<style>
+  /* Palette and type follow gleamwallet.app: light grey page, black ink, Inter, 12px radius, one beam accent. */
+  :root {
+    --bg: #F7F7F7; --fg: #111; --muted: #5E5E5E; --line: #E5E5E5; --radius: 12px; --danger: #C4001A;
+    --beam: linear-gradient(90deg, #FF1717, #8B12FF, #73C9E8, #FFE45C, #28F02D);
+    --sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    color-scheme: light;
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body { margin: 0; background: var(--bg); color: var(--fg); font: 1rem/1.5 var(--sans); -webkit-font-smoothing: antialiased; }
+  main { max-width: 40rem; margin: 0 auto; padding: 0 clamp(16px, 5vw, 32px) 4rem; }
+  header { padding: 20px 0; display: flex; align-items: center; gap: 8px; font-weight: 600; font-size: 1.25rem; letter-spacing: -.02em; }
+  .mark { width: 22px; height: 22px; }
+  h1 { margin: 3rem 0 0; font-weight: 600; font-size: clamp(2rem, 6vw, 2.75rem); line-height: 1.05; letter-spacing: -.035em; text-wrap: balance; }
+  
+  .beam { display: flex; width: 72px; height: 3px; margin: 24px 0 12px; }
+  .beam i { flex: 1; }
+  .beam i:nth-child(1) { background: #FF1717; } .beam i:nth-child(2) { background: #8B12FF; } .beam i:nth-child(3) { background: #73C9E8; }
+  .beam i:nth-child(4) { background: #FFE45C; } .beam i:nth-child(5) { background: #28F02D; }
+  .job { background: #fff; border: 1px solid var(--line); border-radius: var(--radius); padding: 16px 18px; margin: 14px 0; }
+  .job h2 { margin: 0 0 10px; font-size: .875rem; font-weight: 600; letter-spacing: 0; color: var(--muted); text-transform: uppercase; }
+  dl { display: grid; grid-template-columns: max-content 1fr; gap: 6px 18px; margin: 0; }
+  dt { color: var(--muted); font-size: .875rem; }
+  dd { margin: 0; overflow-wrap: anywhere; font: .8125rem/1.5 var(--mono); }
+  dd.warn { color: var(--danger); font-weight: 600; }
+  button { display: inline-flex; align-items: center; min-height: 48px; padding: 10px 28px; border: 0; border-radius: var(--radius); background: var(--fg); color: #fff; font: 500 1rem var(--sans); cursor: pointer; transition: background-color .2s ease, transform .2s ease; }
+  button:hover:not(:disabled) { background: #000; transform: translateY(-1px); }
+  button:disabled { opacity: .35; cursor: default; }
+  :focus-visible { outline: 2px solid var(--fg); outline-offset: 3px; border-radius: 4px; }
+  .small { font-size: .875rem; color: var(--muted); }
+  #status { min-height: 1.5rem; margin: 14px 0 0; font-size: .875rem; color: var(--muted); }
+  #status.err { color: var(--danger); }
+  #status.done { color: var(--fg); font-weight: 600; }
+  .progress { margin: 0; font-size: .875rem; font-weight: 600; color: var(--fg); }
+  .keep { margin: 4px 0 0; padding: 10px 14px; border-left: 3px solid var(--fg); background: #fff; font-size: .9375rem; }
+  @media (prefers-reduced-motion: reduce) { button { transition: none; } }
+</style>
+</head>
+<body>
+<main>
+<header><img class="mark" src="data:image/svg+xml,%3Csvg viewBox=%220 0 523 597%22 version=%221.1%22 xmlns=%22http://www.w3.org/2000/svg%22 %3E%3Cpath fill=%22rgb(138,91,244)%22 stroke=%22rgb(138,91,244)%22 stroke-width=%221%22 opacity=%221%22 d=%22M 265.5 6 L 514 149.5 L 417.5 205 L 265 116.5 L 265.5 6 Z %22 /%3E%3Cpath fill=%22rgb(216,69,238)%22 stroke=%22rgb(216,69,238)%22 stroke-width=%221%22 opacity=%221%22 d=%22M 255.5 7 L 257 7.5 L 256.5 117 L 103.5 205 L 9 149.5 L 255.5 7 Z %22 /%3E%3Cpath fill=%22rgb(6,181,211)%22 stroke=%22rgb(6,181,211)%22 stroke-width=%221%22 opacity=%221%22 d=%22M 515.5 157 L 517 157.5 L 516.5 443 L 422 388.5 L 422.5 211 L 515.5 157 Z %22 /%3E%3Cpath fill=%22rgb(237,62,92)%22 stroke=%22rgb(237,62,92)%22 stroke-width=%221%22 opacity=%221%22 d=%22M 256.5 6 L 258 6.5 L 257.5 116 L 257 7.5 L 256.5 6 Z %22 /%3E%3Cpath fill=%22rgb(237,62,92)%22 stroke=%22rgb(237,62,92)%22 stroke-width=%221%22 opacity=%221%22 d=%22M 4.5 156 L 100 210.5 L 101 387.5 L 99.5 390 L 4.5 444 L 4.5 156 Z %22 /%3E%3Cpath fill=%22rgb(16,180,127)%22 stroke=%22rgb(16,180,127)%22 stroke-width=%221%22 opacity=%221%22 d=%22M 264.5 6 L 265 115.5 L 264 115.5 L 264.5 6 Z %22 /%3E%3Cpath fill=%22rgb(16,180,127)%22 stroke=%22rgb(16,180,127)%22 stroke-width=%221%22 opacity=%221%22 d=%22M 516.5 156 L 518 156.5 L 517.5 444 L 516 443.5 L 517 157.5 L 516.5 156 Z %22 /%3E%3Cpath fill=%22rgb(16,180,127)%22 stroke=%22rgb(16,180,127)%22 stroke-width=%221%22 opacity=%221%22 d=%22M 421.5 212 L 422 387.5 L 421 387.5 L 421.5 212 Z %22 /%3E%3Cpath fill=%22rgb(16,180,127)%22 stroke=%22rgb(16,180,127)%22 stroke-width=%221%22 opacity=%221%22 d=%22M 417.5 395 L 513 449.5 L 512.5 451 L 264.5 594 L 264 484.5 L 417.5 395 Z %22 /%3E%3Cpath fill=%22rgb(243,156,11)%22 stroke=%22rgb(243,156,11)%22 stroke-width=%221%22 opacity=%221%22 d=%22M 102.5 395 L 258 484.5 L 257.5 594 L 8 450.5 L 102.5 395 Z %22 /%3E%3C/svg%3E" alt="" width="22" height="22">Gleam</header>
+<h1>__LABEL__</h1>
+<div class="beam" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+<p id="progress" class="progress"></p>
+<p id="keep" class="keep" hidden></p>
+<p id="wallet" class="small">Looking for Gleam…</p>
+<div id="jobs" aria-live="polite"></div>
+<p><button id="sign" disabled>Sign with Gleam</button></p>
+<p id="status" role="status" aria-live="polite"></p>
+</main>
+<script src="arweave.js"></script>
+<script>
+(function () {
+  var EXPECT = "__EXPECT__";
+  var LABEL = document.title;
+  var AFTER = "__AFTER__";
+  var arweave = Arweave.init({});
+  var $ = function (id) { return document.getElementById(id); };
+  var round = null;
+  var busy = false;
+  var total = null;
+  var signed = 0;
+  var over = false;
+  var epoch = 0;
+
+  function say(msg, cls) { $("status").textContent = msg; $("status").className = cls || ""; }
+  function title(prefix) { document.title = prefix ? prefix + " · " + LABEL : LABEL; }
+  function of(k) { return total ? k + " of " + total : String(k); }
+  function keep() {
+    $("keep").hidden = !(total > 1);
+    $("keep").textContent = "This needs " + total + " approvals. Keep this window open until all " + total + " are done.";
+  }
+  function end() { over = true; round = null; $("jobs").textContent = ""; $("sign").hidden = true; $("keep").hidden = true; }
+  function b64ToBytes(s) { var b = atob(s), u = new Uint8Array(b.length); for (var i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u; }
+  function bytesToB64(u) { var s = ""; for (var i = 0; i < u.length; i += 0x8000) s += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000)); return btoa(s); }
+  function ar(winston) { var w = String(winston).padStart(13, "0"); return (w.slice(0, -12) + "." + w.slice(-12)).replace(/0+$/, "").replace(/\.$/, ".0") + " AR"; }
+  function el(tag, text, cls) { var e = document.createElement(tag); e.textContent = text; if (cls) e.className = cls; return e; }
+
+  function whenGleam() {
+    return new Promise(function (resolve) {
+      if (window.gleam) return resolve(window.gleam);
+      window.addEventListener("gleamWalletLoaded", function () { resolve(window.gleam); }, { once: true });
+    });
+  }
+
+  // Everything below is text content, never innerHTML: tags are user-controlled.
+  function render(job) {
+    var box = el("div", "", "job"), dl = document.createElement("dl");
+    function row(k, v, cls) { dl.appendChild(el("dt", k)); dl.appendChild(el("dd", v, cls)); }
+    if (job.kind === "tx") {
+      var tx = job.tx;
+      box.appendChild(el("h2", "Arweave transaction"));
+      var tags = tx.tags.map(function (t) { return [atob(t.name.replace(/-/g, "+").replace(/_/g, "/")), atob(t.value.replace(/-/g, "+").replace(/_/g, "/"))]; });
+      row("Fee", ar(tx.reward));
+      row("Data", tx.data_size + " bytes");
+      row("Sends AR", tx.quantity === "0" ? "none" : ar(tx.quantity) + " to " + tx.target, tx.quantity === "0" ? "" : "warn");
+      if (tx.target && tx.quantity === "0") row("Target", tx.target, "warn");
+      tags.forEach(function (t) { row(t[0], t[1]); });
+    } else {
+      box.appendChild(el("h2", "Data item"));
+      row("Size", b64ToBytes(job.data).length + " bytes");
+      if (job.target) row("Target", job.target);
+      job.tags.forEach(function (t) { row(t.name, t.value); });
+    }
+    box.appendChild(dl);
+    return box;
+  }
+
+  function show(r) {
+    round = r;
+    $("jobs").textContent = "";
+    r.jobs.forEach(function (j) { $("jobs").appendChild(render(j)); });
+    $("progress").textContent = "Approval " + of(r.k) + (r.step ? ": " + r.step : "");
+    $("sign").textContent = r.jobs.length > 1 ? "Sign all " + r.jobs.length + " with Gleam" : "Sign with Gleam";
+    $("sign").disabled = false;
+    keep();
+    say("");
+    title("● Sign " + of(r.k));
+    window.focus();
+  }
+
+  function between() {
+    round = null; $("jobs").textContent = ""; $("sign").disabled = true;
+    keep();
+    if (total && signed >= total) return finish();
+    $("progress").textContent = "Signed " + of(signed);
+    say(total
+      ? "Approval " + (signed + 1) + " of " + total + " appears here in a few seconds."
+      : "Don't close this window yet. If another approval is needed, it appears here in a few seconds.");
+    title("Waiting");
+  }
+
+  function finish() {
+    end();
+    $("progress").textContent = total ? "All " + total + " approvals done" : "Done";
+    say(AFTER + " You can close this window now.", "done");
+    title("✓ Done");
+  }
+
+  function stop(msg) {
+    if (over) return;
+    end();
+    $("progress").textContent = "Stopped";
+    say(msg, "err");
+    title("✕ Stopped");
+  }
+
+  async function poll() {
+    if (over) return;
+    if (!busy) {
+      var r, seen = epoch;
+      try { r = await (await fetch("round", { cache: "no-store" })).json(); }
+      catch (e) {
+        if (!total && signed > 0) finish();
+        else stop("This stopped before every approval was done. Check your console for the reason, then start it again.");
+        return;
+      }
+      if (busy || seen !== epoch) { setTimeout(poll, 1000); return; }
+      total = r.total; signed = r.signed;
+      if (r.error) return stop("Not signed: " + r.error + ". This has stopped. Start it again to retry.");
+      if (r.id && (!round || round.id !== r.id)) show(r);
+      else if (!r.id && round) between();
+      else if (!r.id && total && signed >= total) return finish();
+    }
+    setTimeout(poll, 1000);
+  }
+
+  async function sign() {
+    var gleam = window.gleam, r = round;
+    busy = true; epoch++; $("sign").disabled = true;
+    try {
+      say("Connecting to Gleam…");
+      await gleam.connect(["ACCESS_ADDRESS", "SIGN_TRANSACTION"], { name: "Permaweb app deploy" });
+      var address = await gleam.getActiveAddress();
+      if (EXPECT && address !== EXPECT) throw new Error("Gleam's active wallet is " + address + " but the CLI expects " + EXPECT + ". Switch wallets in Gleam.");
+      say("Approve the request in the Gleam window…");
+      var results = [];
+      var items = r.jobs.filter(function (j) { return j.kind === "item"; });
+      var rawItems = [];
+      if (items.length) {
+        var req = items.map(function (j) { return { data: b64ToBytes(j.data), tags: j.tags, target: j.target, anchor: j.anchor }; });
+        var out = items.length === 1 ? [await gleam.signDataItem(req[0])] : await gleam.batchSignDataItem(req);
+        rawItems = out.map(function (buf) { return bytesToB64(new Uint8Array(buf)); });
+      }
+      var k = 0;
+      for (var i = 0; i < r.jobs.length; i++) {
+        var j = r.jobs[i];
+        if (j.kind === "item") { results.push(rawItems[k++]); continue; }
+        var tx = arweave.transactions.fromRaw(j.tx);
+        var st = await gleam.sign(tx);
+        tx.setSignature({ id: st.id, owner: st.owner, reward: st.reward, tags: st.tags, signature: st.signature });
+        results.push(tx.toJSON());
+      }
+      var res = await fetch("result", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ id: r.id, address: address, results: results }) });
+      if (!res.ok) throw new Error("what Gleam signed did not match the request: " + (await res.text()));
+      signed = r.k;
+      between();
+    } catch (e) {
+      var msg = (e && e.message) || String(e);
+      fetch("error", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ id: r.id, message: msg }) }).catch(function () {});
+      stop("Not signed: " + msg + ". This has stopped. Start it again to retry.");
+    } finally { busy = false; epoch++; }
+  }
+
+  $("sign").addEventListener("click", sign);
+  whenGleam().then(function (g) { $("wallet").textContent = "Gleam " + (g.walletVersion || "") + " found." + (EXPECT ? " Expected wallet: " + EXPECT : ""); });
+  setTimeout(function () { if (!window.gleam) $("wallet").textContent = "Gleam not found. Install it (https://gleamwallet.app/download) in this browser, then reload."; }, 2500);
+  poll();
+})();
+</script>
+</body>
+</html>

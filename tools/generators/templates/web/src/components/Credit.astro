@@ -1,0 +1,42 @@
+---
+// The app's credit: a small pill linking to Gleam Build Factory, in the
+// bottom-right corner of the landing page's last section. app.json "credit":
+// true shows the default text, a string replaces it, false removes it
+// (node tools/pw.mjs credit on|off|"<text>"). Restyle it to suit the page, but
+// keep it small, static (never floating), clear of other content at 390 and
+// 1280 px wide, at a contrast of at least 4.5:1, with no script and no request
+// to another origin (the mark is inline SVG).
+import app from "../../app.json";
+
+const FACTORY = "https://393345891870k.arweave.net/";
+const DEFAULT_CREDIT = "Built and published with Gleam Build Factory";
+const setting = app.credit ?? true;
+const text = typeof setting === "string" && setting.trim() ? setting.trim() : setting ? DEFAULT_CREDIT : null;
+const bars = ["#e5484d", "#7c4dff", "#3b82f6", "#eab308", "#22a35a"];
+---
+{text && (
+  <p class="credit-row">
+    <a class="credit" data-credit href={FACTORY} target="_blank" rel="noopener">
+      <svg viewBox="0 0 29 14" width="29" height="14" aria-hidden="true">
+        {bars.map((fill, i) => <rect x={i * 6} y="0" width="4" height="14" rx="1.5" fill={fill} />)}
+      </svg>
+      <span>{text}</span>
+    </a>
+  </p>
+)}
+<style>
+  .credit-row { margin: 2.5rem 0 0; display: flex; justify-content: flex-end; }
+  .credit {
+    display: inline-flex; align-items: center; gap: 0.6rem;
+    padding: 0.4rem 0.8rem; border: 1px solid #dde1e7; border-radius: 0.5rem;
+    background: #fff; color: #4b5563; font-size: 0.8125rem; font-weight: 500; line-height: 1.3;
+    text-decoration: none;
+  }
+  .credit:hover, .credit:focus-visible { border-color: #b8bfc9; color: #1f2937; }
+  .credit svg { flex: none; }
+  @media (prefers-color-scheme: dark) {
+    .credit { background: var(--panel); border-color: var(--line); color: var(--muted); }
+    .credit:hover, .credit:focus-visible { color: var(--fg); }
+  }
+  @media (max-width: 480px) { .credit-row { justify-content: center; } }
+</style>

@@ -1,0 +1,17 @@
+---
+import Base from "../layouts/Base.astro";
+import {{Feature}} from "../features/{{feature}}/{{Feature}}.jsx";
+{{#process}}import { roundAt } from "../features/{{feature}}/rules.js";
+import { NODE } from "../lib/site.js";
+import { snapshot } from "../lib/snapshot.js";
+
+// The HTML carries the current round's leaderboard as of the build.
+const tip = await fetch(`${NODE}/info`, { signal: AbortSignal.timeout(10_000) }).then((r) => r.json()).catch(() => null);
+const round = tip ? roundAt(tip.height) : null;
+const data = round != null ? { round, board: await snapshot("{{Feature}}Board", { round }) } : null;
+{{/process}}---
+<Base title="{{TITLE}} · {{NAME}}" description="{{TITLE}}">
+  <h1>{{TITLE}}</h1>
+  <p>How to play: describe the rules here, in the HTML, so they read without JavaScript.</p>
+  <{{Feature}} client:load{{#process}} snapshot={data}{{/process}} />
+</Base>

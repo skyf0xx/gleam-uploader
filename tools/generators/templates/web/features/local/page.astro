@@ -1,0 +1,8 @@
+---
+import Base from "../layouts/Base.astro";
+import {{Feature}} from "../features/{{feature}}/{{Feature}}.jsx";
+---
+<Base title="{{TITLE}} · {{NAME}}" description="{{TITLE}}">
+  <h1>{{TITLE}}</h1>
+  <{{Feature}} client:load />
+</Base>

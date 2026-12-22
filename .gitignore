@@ -1,0 +1,17 @@
+node_modules/
+dist/
+.astro/
+# Devnode chain, Gleam session state and publish log: local only.
+.pw/
+# Keys never enter the repo: every deploy and message is signed in the Gleam wallet.
+wallet.json
+*.key.json
+.env
+
+# Hedgehog
+.hedgehog/hedgehog.db
+.hedgehog/hedgehog.db-*
+.hedgehog/graph-server.json
+.hedgehog/commit.lock
+.DS_Store
+*.log

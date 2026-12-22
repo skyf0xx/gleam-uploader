@@ -1,0 +1,8 @@
+---
+// {{TITLE}}: a section of the landing page (src/pages/index.astro renders it), with no page of its own.
+import {{Feature}} from "./{{Feature}}.jsx";
+---
+<section data-feature="{{feature}}" aria-labelledby="{{feature}}-title">
+  <h2 id="{{feature}}-title">{{TITLE}}</h2>
+  <{{Feature}} client:load />
+</section>

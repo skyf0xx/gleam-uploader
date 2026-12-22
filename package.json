@@ -1,0 +1,34 @@
+{
+  "name": "permaweb-app",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@9.0.0",
+  "scripts": {
+    "pw": "node tools/pw.mjs",
+    "dev": "node tools/pw.mjs dev",
+    "build": "PW_TARGET=local astro build",
+    "preview": "astro preview",
+    "test": "vitest run",
+    "check": "node tools/pw.mjs check ship"
+  },
+  "dependencies": {
+    "@astrojs/react": "^7.1.0",
+    "@tanstack/query-sync-storage-persister": "^5.108.7",
+    "@tanstack/react-query": "^5.108.7",
+    "@tanstack/react-query-persist-client": "^5.108.7",
+    "arweave": "^3.1.0",
+    "astro": "^7.4.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "valibot": "^1.6.0",
+    "zustand": "^5.0.0"
+  },
+  "devDependencies": {
+    "@dha-team/arbundles": "^1.0.3",
+    "vitest": "^5.1.2",
+    "wasmoon": "^1.16.0"
+  },
+  "engines": {
+    "node": ">=24"
+  }
+}
