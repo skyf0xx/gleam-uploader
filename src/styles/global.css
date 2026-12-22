@@ -51,10 +51,10 @@ header.site .wrap { display: flex; align-items: center; justify-content: space-b
 header.site nav { display: flex; align-items: center; gap: 1.25rem; }
 header.site nav a { display: inline-flex; align-items: center; min-height: 44px; font-weight: 700; }
 /* Upload / My uploads switch: the filled segment is the current page and isn't a link. */
-header.site .switch { display: inline-flex; padding: 3px; border: 2px solid var(--ink); border-radius: 999px; background: var(--paper); }
-header.site .switch .seg { display: inline-flex; align-items: center; min-height: 36px; padding: 0 1rem; border-radius: 999px; font-weight: 700; color: var(--ink); text-decoration: none; white-space: nowrap; }
-header.site .switch a.seg:hover { background: #ede9fe; }
-header.site .switch .seg[aria-current="page"] { background: var(--ink); color: var(--paper); }
+header.site .switch { display: inline-flex; gap: 2px; padding: 4px; border-radius: 12px; background: #eceef2; }
+header.site .switch .seg { display: inline-flex; align-items: center; min-height: 36px; padding: 0 1rem; border-radius: 9px; font-weight: 700; color: var(--ink); text-decoration: none; white-space: nowrap; }
+header.site .switch a.seg:hover { background: #ddd6fe; }
+header.site .switch .seg[aria-current="page"] { background: var(--violet); color: var(--paper); }
 
 /* Hero */
 .hero { padding: clamp(2.5rem, 6vw, 4.5rem) 0 clamp(1.5rem, 4vw, 2.5rem); }
