@@ -10,7 +10,7 @@ import Uploads from "./Uploads.jsx";
 <style is:global>
   [data-feature="uploads"] h1 { font-size: clamp(1.75rem, 1.2rem + 2.2vw, 2.5rem); margin-bottom: 1.5rem; }
   [data-feature="uploads"] .uploads { min-height: 8rem; }
-  [data-feature="uploads"] .entries { list-style: none; margin: 0; padding: 0; background: var(--paper); border: 3px solid var(--ink); border-radius: var(--radius); overflow: hidden; }
+  [data-feature="uploads"] .entries { list-style: none; margin: 0; padding: 0; background: var(--paper); border: 2px solid var(--ink); border-radius: var(--radius); overflow: hidden; }
   [data-feature="uploads"] .entry { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 1rem; padding: 1rem 1.25rem; }
   [data-feature="uploads"] .entry + .entry { border-top: 1px solid #d1d5db; }
   [data-feature="uploads"] .entry:hover { background: #f5f3ff; }
@@ -29,5 +29,11 @@ import Uploads from "./Uploads.jsx";
     [data-feature="uploads"] .entry { display: grid; grid-template-columns: minmax(0, 1fr) 5.5rem 8.5rem 15rem; }
     [data-feature="uploads"] .size, [data-feature="uploads"] .when { text-align: right; }
   }
+  [data-feature="uploads"] .skeleton { min-height: 4.4rem; }
+  [data-feature="uploads"] .skeleton:hover { background: none; }
+  [data-feature="uploads"] .skeleton .info { gap: 0.5rem; }
+  [data-feature="uploads"] .skeleton .bar { display: block; height: 0.95rem; border-radius: 4px; background: #e5e7eb; animation: uploads-pulse 1.4s ease-in-out infinite; }
+  [data-feature="uploads"] .skeleton .bar.thin { height: 0.7rem; }
+  @keyframes uploads-pulse { 50% { opacity: 0.45; } }
   [data-feature="uploads"] .more { display: flex; justify-content: center; padding-top: 1.5rem; }
 </style>

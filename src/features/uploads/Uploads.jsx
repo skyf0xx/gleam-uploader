@@ -107,6 +107,22 @@ function Row({ item, now }) {
   );
 }
 
+// Grey rows the height of real ones, so the page doesn't jump when the list arrives.
+function Placeholder() {
+  return (
+    <>
+      <p className="sr-only" role="status">Loading your uploads…</p>
+      <ul className="entries" aria-hidden="true">
+        {[60, 45, 52].map((w) => (
+          <li className="entry skeleton" key={w}>
+            <span className="info"><span className="bar" style={{ width: `${w}%` }} /><span className="bar thin" style={{ width: `${w / 2}%` }} /></span>
+          </li>
+        ))}
+      </ul>
+    </>
+  );
+}
+
 export default function Uploads() {
   const mounted = useMounted();
   const [restored, setRestored] = useState(false);
@@ -145,7 +161,7 @@ export default function Uploads() {
   const empty = status === "loaded" && items.length === 0;
   return (
     <div className="uploads">
-      {(status === "loading" || status === "idle") && <p className="status" role="status">Loading…</p>}
+      {(status === "loading" || status === "idle") && <Placeholder />}
       {failed && (
         <p className="status bad" role="alert">
           {error} <button type="button" className="link" onClick={retry}>Retry</button>
