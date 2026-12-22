@@ -9,11 +9,6 @@
       "title": "Upload",
       "index": true
     },
-    "how": {
-      "kind": "page",
-      "title": "How it works",
-      "index": true
-    },
     "uploads": {
       "kind": "local",
       "title": "My uploads"
