@@ -59,7 +59,7 @@ import Upload from "./Upload.jsx";
   [data-feature="upload"] .advanced > p { grid-column: 1 / -1; margin: 0; }
   [data-feature="upload"] .advanced label, [data-feature="upload"] .advanced fieldset { margin: 0; }
   [data-feature="upload"] .advanced fieldset { grid-column: 2; grid-row: 2 / span 2; }
-  [data-feature="upload"] .advanced select:disabled { background: var(--sky); color: var(--ink); opacity: 1; cursor: default; appearance: none; }
+  [data-feature="upload"] .advanced select:disabled { background: var(--sky); padding-right: 0.8rem; color: var(--ink); opacity: 1; cursor: default; }
   [data-feature="upload"] .advanced .udl { grid-column: 1; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 1rem; }
   @media (max-width: 760px) {
     [data-feature="upload"] .advanced { grid-template-columns: minmax(0, 1fr); }
@@ -68,7 +68,7 @@ import Upload from "./Upload.jsx";
   [data-feature="upload"] .btn-ghost { display: inline-flex; align-items: center; gap: 0.5rem; }
   [data-feature="upload"] .btn-ghost .chev { transform: rotate(180deg); }
   [data-feature="upload"] .btn-ghost[aria-expanded="true"] .chev { transform: none; }
-  [data-feature="upload"] .advanced select { width: 100%; min-height: 44px; margin-top: 0.3rem; padding: 0 0.8rem; border: 2px solid var(--ink); border-radius: 12px; background: var(--paper); color: var(--ink); }
+  [data-feature="upload"] .advanced select { width: 100%; min-height: 44px; margin-top: 0.3rem; padding: 0 2.75rem 0 0.8rem; border: 2px solid var(--ink); border-radius: 12px; appearance: none; background: var(--paper) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%230a0a0a' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") no-repeat right 1rem center; color: var(--ink); text-overflow: ellipsis; }
   [data-feature="upload"] .advanced fieldset { border: 0; padding: 0; margin: 0; }
   [data-feature="upload"] .advanced legend { float: left; width: 100%; margin-bottom: 0.3rem; font-weight: 700; padding: 0; }
   [data-feature="upload"] .advanced legend + * { clear: both; }
