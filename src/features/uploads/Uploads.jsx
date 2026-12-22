@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { useMounted } from "../../lib/mounted.js";
 import { formatSize, shortAddress } from "../upload/logic.js";
 import { useWallet } from "../upload/wallet.js";
-import { PAGE_SIZE, formatDate, formatFull, pendingNote, shortHost, timeAgo } from "./logic.js";
+import { PAGE_SIZE, formatDate, formatFull, groupItems, pendingNote, rowTime, shortHost, summarize } from "./logic.js";
 import { useUploads } from "./store.js";
 
 // The header button belongs to the layout; this island connects it and shows the short address.
@@ -82,7 +82,7 @@ function usePoll(active) {
 }
 
 // The whole row opens the upload: the title link stretches over it.
-function Row({ item, now }) {
+function Row({ item, label, now }) {
   const date = formatDate(item.time);
   const name = item.fileName && item.fileName !== item.label ? item.fileName : "";
   const host = useShortHost(item.id, item.pending);
@@ -94,7 +94,7 @@ function Row({ item, now }) {
         {name && <span className="file">{name}</span>}
       </span>
       <span className="size">{item.size != null ? formatSize(item.size) : ""}</span>
-      {date ? <time className="when" dateTime={date} title={formatFull(item.time)}>{timeAgo(item.time, now)}</time> : <span className="when" />}
+      {date ? <time className="when" dateTime={date} title={formatFull(item.time)}>{rowTime(item, label, now)}</time> : <span className="when" />}
       {item.pending ? (
         <span className="state">
           <span className="pill" title="Waiting for arweave.net to confirm it, about 20 minutes">Pending</span>
@@ -107,18 +107,43 @@ function Row({ item, now }) {
   );
 }
 
+// The totals line, then one card with a labelled section per day.
+function List({ items, hasNext, now }) {
+  const sum = summarize(items);
+  const parts = [`${sum.count}${hasNext ? "+" : ""} ${sum.count === 1 && !hasNext ? "file" : "files"}`];
+  if (!hasNext) parts.push(formatSize(sum.bytes));
+  if (sum.pending) parts.push(`${sum.pending} pending`);
+  return (
+    <>
+      <p className="summary">{parts.join(" · ")}</p>
+      <div className="card">
+        {groupItems(items, now).map((g, n) => (
+          <section key={g.label} aria-labelledby={`uploads-group-${n}`}>
+            <h2 className="group" id={`uploads-group-${n}`}>{g.label}</h2>
+            <ul className="entries">
+              {g.items.map((item) => <Row key={item.id} item={item} label={g.label} now={now} />)}
+            </ul>
+          </section>
+        ))}
+      </div>
+    </>
+  );
+}
+
 // Grey rows the height of real ones, so the page doesn't jump when the list arrives.
 function Placeholder() {
   return (
     <>
       <p className="sr-only" role="status">Loading your uploads…</p>
-      <ul className="entries" aria-hidden="true">
-        {[60, 45, 52].map((w) => (
-          <li className="entry skeleton" key={w}>
-            <span className="info"><span className="bar" style={{ width: `${w}%` }} /><span className="bar thin" style={{ width: `${w / 2}%` }} /></span>
-          </li>
-        ))}
-      </ul>
+      <div className="card" aria-hidden="true">
+        <ul className="entries">
+          {[60, 45, 52].map((w) => (
+            <li className="entry skeleton" key={w}>
+              <span className="info"><span className="bar" style={{ width: `${w}%` }} /><span className="bar thin" style={{ width: `${w / 2}%` }} /></span>
+            </li>
+          ))}
+        </ul>
+      </div>
     </>
   );
 }
@@ -168,11 +193,7 @@ export default function Uploads() {
         </p>
       )}
       {empty && <p>No uploads yet. <a href="./">Upload a file</a></p>}
-      {items.length > 0 && (
-        <ul className="entries">
-          {items.map((item) => <Row key={item.id} item={item} now={now} />)}
-        </ul>
-      )}
+      {items.length > 0 && <List items={items} hasNext={hasNext} now={now} />}
       {items.length > 0 && hasNext && (
         <div className="more">
           <button type="button" onClick={more} disabled={status === "more"}>{status === "more" ? "Loading…" : `Load ${PAGE_SIZE} more`}</button>

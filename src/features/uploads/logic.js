@@ -112,6 +112,54 @@ export function formatFull(seconds) {
   return seconds == null ? "" : new Date(seconds * 1000).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
 }
 
+// The section a row sits under: pending first, then by the viewer's calendar day. `now` is in ms.
+function dayStart(ms, back = 0) {
+  const d = new Date(ms);
+  d.setHours(0, 0, 0, 0);
+  d.setDate(d.getDate() - back);
+  return d.getTime();
+}
+export function groupLabel(item, now = Date.now()) {
+  if (item.pending) return "Pending";
+  if (item.time == null) return "Undated";
+  const t = item.time * 1000;
+  if (t >= dayStart(now)) return "Today";
+  if (t >= dayStart(now, 1)) return "Yesterday";
+  if (t >= dayStart(now, 6)) return "This week";
+  return new Date(t).toLocaleDateString("en", { month: "long", year: "numeric" });
+}
+
+// Rows in labelled sections, in list order, with the pending section on top.
+export function groupItems(items, now = Date.now()) {
+  const groups = new Map();
+  for (const item of [...items.filter((i) => i.pending), ...items.filter((i) => !i.pending)]) {
+    const label = groupLabel(item, now);
+    if (!groups.has(label)) groups.set(label, []);
+    groups.get(label).push(item);
+  }
+  return [...groups].map(([label, rows]) => ({ label, items: rows }));
+}
+
+// The time shown on a row, worded for its section: the age while pending, the clock today, the day this week, else the date.
+export function rowTime(item, label, now = Date.now()) {
+  if (item.time == null) return "";
+  if (label === "Pending") return timeAgo(item.time, now);
+  const d = new Date(item.time * 1000);
+  const clock = d.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" });
+  if (label === "Today" || label === "Yesterday") return clock;
+  if (label === "This week") return `${d.toLocaleDateString(undefined, { weekday: "short" })} ${clock}`;
+  return d.toLocaleDateString(undefined, { month: "short", day: "numeric" });
+}
+
+// Totals for the line above the list.
+export function summarize(items) {
+  return {
+    count: items.length,
+    bytes: items.reduce((n, i) => n + (i.size ?? 0), 0),
+    pending: items.filter((i) => i.pending).length,
+  };
+}
+
 // <offset>.arweave.net forms, shortest first: ceil(offset / 10^n) with a unit suffix, valid only inside the item's bytes.
 const UNITS = [["y", 24], ["z", 21], ["e", 18], ["p", 15], ["t", 12], ["g", 9], ["m", 6], ["k", 3]];
 export function shortForms(offset, size) {

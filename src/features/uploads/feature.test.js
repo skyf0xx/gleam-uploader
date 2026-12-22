@@ -1,6 +1,6 @@
 // The query, the checked parse, the row fields and the paging store with a fake arweave.net.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { APP_NAME, GRAPHQL, PAGE_SIZE, buildQuery, formatDate, formatFull, parsePage, pendingNote, shortForms, shortHost, timeAgo, titleOf, toItem } from "./logic.js";
+import { APP_NAME, GRAPHQL, PAGE_SIZE, buildQuery, formatDate, formatFull, groupItems, groupLabel, parsePage, pendingNote, rowTime, summarize, shortForms, shortHost, timeAgo, titleOf, toItem } from "./logic.js";
 import { fetchPage, useUploads } from "./store.js";
 
 const OWNER = "a".repeat(43);
@@ -128,6 +128,48 @@ describe("row fields", () => {
   });
   it("has no size when the node lacks data", () => {
     expect(toItem(node("s", { data: null })).size).toBeNull();
+  });
+});
+
+describe("date sections", () => {
+  const at = (...a) => new Date(...a).getTime() / 1000;
+  const now = new Date(2026, 11, 22, 15, 0).getTime();
+  const row = (id, time, pending = false) => ({ id, time, pending, size: 100 });
+
+  it("labels a row by the viewer's calendar day, pending and undated apart", () => {
+    expect(groupLabel(row("a", at(2026, 11, 22, 0, 5)), now)).toBe("Today");
+    expect(groupLabel(row("b", at(2026, 11, 21, 23, 59)), now)).toBe("Yesterday");
+    expect(groupLabel(row("c", at(2026, 11, 16, 9, 0)), now)).toBe("This week");
+    expect(groupLabel(row("d", at(2026, 11, 15, 23, 0)), now)).toBe("December 2026");
+    expect(groupLabel(row("e", at(2025, 10, 3)), now)).toBe("November 2025");
+    expect(groupLabel(row("f", at(2026, 11, 22, 14, 0), true), now)).toBe("Pending");
+    expect(groupLabel(row("g", null), now)).toBe("Undated");
+  });
+
+  it("puts pending rows on top and keeps list order inside each section", () => {
+    const groups = groupItems([
+      row("a", at(2026, 11, 22, 14, 0)),
+      row("p", at(2026, 11, 22, 14, 30), true),
+      row("b", at(2026, 11, 22, 9, 0)),
+      row("c", at(2026, 11, 21, 9, 0)),
+    ], now);
+    expect(groups.map((g) => [g.label, g.items.map((i) => i.id)])).toEqual([
+      ["Pending", ["p"]], ["Today", ["a", "b"]], ["Yesterday", ["c"]],
+    ]);
+    expect(groupItems([], now)).toEqual([]);
+  });
+
+  it("words the row time for its section", () => {
+    const t = at(2026, 11, 22, 14, 0);
+    expect(rowTime(row("a", t), "Pending", now)).toBe("1 hour ago");
+    expect(rowTime(row("a", t), "Today", now)).toMatch(/\d/);
+    expect(rowTime(row("a", t), "This week", now)).toMatch(/^\S+ .*\d/);
+    expect(rowTime(row("a", t), "December 2026", now)).toMatch(/22/);
+    expect(rowTime(row("a", null), "Undated", now)).toBe("");
+  });
+
+  it("totals the files, bytes and pending rows", () => {
+    expect(summarize([row("a", 1), { ...row("b", 1, true), size: null }, row("c", 1)])).toEqual({ count: 3, bytes: 200, pending: 1 });
   });
 });
 
