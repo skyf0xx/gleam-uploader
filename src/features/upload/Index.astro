@@ -84,10 +84,13 @@ import Upload from "./Upload.jsx";
   [data-feature="upload"] .field input[aria-invalid="true"]:not(:placeholder-shown) { padding-right: 9rem; }
   [data-feature="upload"] .field-err { position: absolute; right: 0.8rem; top: 50%; transform: translateY(-50%); color: var(--red); font-size: 0.85rem; font-weight: 700; pointer-events: none; }
   [data-feature="upload"] .review-list { list-style: none; margin: 0 0 1rem; padding: 0; }
-  [data-feature="upload"] .review-list li { display: flex; gap: 0.75rem; flex-wrap: wrap; align-items: center; padding: 0.4rem 0; border-bottom: 1px solid var(--muted); }
+  [data-feature="upload"] .review-list li { display: flex; gap: 0.75rem; flex-wrap: wrap; align-items: center; padding: 0.4rem 0; }
+  [data-feature="upload"] .review-list .size { flex: 0 0 5.5rem; text-align: right; }
+  [data-feature="upload"] .review-list .price { flex: 0 0 9rem; text-align: right; font-weight: 700; }
+  [data-feature="upload"] .review-total { margin-top: 0.4rem; padding-top: 0.8rem; font-size: 1.15rem; }
+  [data-feature="upload"] .review-total .price { flex-basis: auto; margin-left: auto; font-weight: 800; }
   [data-feature="upload"] .review-list .name { flex: 1 1 10rem; font-weight: 800; overflow-wrap: anywhere; }
-  [data-feature="upload"] .review-pill { border: 2px solid var(--ink); }
-  [data-feature="upload"] .warn-box { padding: 0.7rem 1rem; border: 3px solid var(--ink); border-radius: 12px; background: var(--yellow); }
+  [data-feature="upload"] .warn-box { padding: 0.7rem 1rem; border-radius: 12px; background: var(--yellow); }
   [data-feature="upload"] .check { display: flex; gap: 0.6rem; align-items: center; min-height: 44px; }
   [data-feature="upload"] .check input { width: 22px; height: 22px; min-height: 0; }
   [data-feature="upload"] .review h3:focus { outline: none; }

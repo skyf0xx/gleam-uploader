@@ -2,7 +2,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { useMounted } from "../../lib/mounted.js";
-import { IMPLIED, LICENSES, UDL, UDL_COMMERCIAL, UDL_DERIVATION, UNCONFIRMED, approvalText, niceTitle, tagRowError, formatAr, formatSize, gleamInstallUrl, hasId, paidTotal, planTags, priceLabel, rowHeight, shortAddress, totalsText } from "./logic.js";
+import { IMPLIED, LICENSES, UDL, UDL_COMMERCIAL, UDL_DERIVATION, UNCONFIRMED, approvalText, niceTitle, tagRowError, formatAr, formatSize, gleamInstallUrl, hasId, paidTotal, planTags, priceLabel, rowHeight, shortAddress } from "./logic.js";
 import { fetchBalance } from "./net.js";
 import { sendBatch } from "./send.js";
 import { useUpload } from "./store.js";
@@ -361,10 +361,10 @@ export default function Upload() {
           <h3 id="review-h" tabIndex={-1} ref={reviewHead}>Review before signing</h3>
           <ul className="review-list">
             {ready.map((r) => (
-              <li key={r.key}><span className="name">{r.name}</span> <span className="mono">{formatSize(r.size)}</span> <span className="pill review-pill">{priceLabel(r)}</span></li>
+              <li key={r.key}><span className="name">{r.name}</span> <span className="mono size">{formatSize(r.size)}</span> <span className="mono price">{priceLabel(r)}</span></li>
             ))}
+            <li className="review-total"><span className="name">Total</span> <span className="mono price">{total.state === "ok" ? formatAr(total.winston) : total.state === "none" ? "0 AR" : total.state === "error" ? "Price unavailable" : "…"}</span></li>
           </ul>
-          <p><strong>{totalsText(ready)}</strong></p>
           <p>{approvalText(ready)}</p>
           <p className="warn-box"><strong>Uploads are public and permanent.</strong></p>
           <div className="row">
