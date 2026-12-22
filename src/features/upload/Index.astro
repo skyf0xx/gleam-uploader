@@ -1,0 +1,47 @@
+---
+// The uploader: a section of the landing page (src/pages/index.astro renders it), with no page of its own.
+import Upload from "./Upload.jsx";
+---
+<section data-feature="upload" aria-labelledby="upload-title">
+  <h2 id="upload-title">Upload your files</h2>
+  <p class="lede">Drop one or more files. Files up to 100 KB upload free; larger files cost AR, paid from your Gleam wallet. Everything you upload is public and permanent.</p>
+  <Upload client:load />
+  <noscript><p>The uploader needs JavaScript and the Gleam wallet.</p></noscript>
+</section>
+<style is:global>
+  [data-feature="upload"] .lede { margin: 0.75rem 0 1.5rem; max-width: 40rem; }
+  [data-feature="upload"] .dropzone input:focus-visible + label { outline: 3px solid var(--ink); outline-offset: 3px; box-shadow: 0 0 0 6px var(--paper); }
+  [data-feature="upload"] .dropzone .choose { display: inline-flex; align-items: center; margin: 0.4rem 0 0; cursor: pointer; }
+  [data-feature="upload"] .bands { margin-top: 1.25rem; }
+  [data-feature="upload"] .band { align-content: center; }
+  [data-feature="upload"] .band .pill-btn.small { min-height: 36px; padding: 0 0.9rem; font-size: 14px; }
+  [data-feature="upload"] .band .row-full { flex: 1 1 100%; margin: 0; }
+  [data-feature="upload"] .band .row-full input { margin-top: 0.3rem; }
+  [data-feature="upload"] .band .row-state { font-family: var(--mono); font-weight: 700; flex: 1 1 100%; }
+  [data-feature="upload"] .band progress { display: block; width: 100%; height: 10px; margin-top: 0.3rem; }
+  [data-feature="upload"] .band .row-note { flex: 1 1 100%; padding: 0.5rem 0.8rem; border-radius: 12px; background: var(--paper); color: var(--ink); font-size: 0.95rem; }
+  [data-feature="upload"] .band .row-note.warn { border: 3px solid var(--ink); font-weight: 700; }
+  [data-feature="upload"] .band .row-links { flex: 1 1 100%; display: flex; gap: 0.5rem; flex-wrap: wrap; }
+  [data-feature="upload"] .band .row-links .pill { min-height: 44px; display: inline-flex; align-items: center; border: 2px solid var(--ink); text-decoration: none; }
+  [data-feature="upload"] .band .row-links button.pill { cursor: pointer; }
+  [data-feature="upload"] .advanced { margin: 1rem 0; padding: 0.5rem 1.1rem; background: var(--paper); border: 3px solid var(--ink); border-radius: 16px; }
+  [data-feature="upload"] .advanced summary { min-height: 44px; display: flex; align-items: center; font-weight: 800; cursor: pointer; }
+  [data-feature="upload"] .advanced select { width: 100%; min-height: 44px; margin-top: 0.3rem; padding: 0 0.8rem; border: 2px solid var(--ink); border-radius: 12px; background: var(--paper); color: var(--ink); }
+  [data-feature="upload"] .advanced fieldset { border: 0; padding: 0; margin: 1rem 0 0.5rem; }
+  [data-feature="upload"] .advanced legend { font-weight: 700; padding: 0; }
+  [data-feature="upload"] .tagrow { display: grid; grid-template-columns: 1fr 1fr 44px; gap: 0.5rem; margin: 0.5rem 0; align-items: center; }
+  [data-feature="upload"] .tagrow .btn-remove { color: var(--ink); }
+  [data-feature="upload"] .review-list { list-style: none; margin: 0 0 1rem; padding: 0; }
+  [data-feature="upload"] .review-list li { display: flex; gap: 0.75rem; flex-wrap: wrap; align-items: center; padding: 0.4rem 0; border-bottom: 1px solid var(--muted); }
+  [data-feature="upload"] .review-list .name { flex: 1 1 10rem; font-weight: 800; overflow-wrap: anywhere; }
+  [data-feature="upload"] .review-pill { border: 2px solid var(--ink); }
+  [data-feature="upload"] .warn-box { padding: 0.7rem 1rem; border: 3px solid var(--ink); border-radius: 12px; background: var(--yellow); }
+  [data-feature="upload"] .check { display: flex; gap: 0.6rem; align-items: center; min-height: 44px; }
+  [data-feature="upload"] .check input { width: 22px; height: 22px; min-height: 0; }
+  [data-feature="upload"] .review h3:focus { outline: none; }
+  @media (max-width: 480px) {
+    [data-feature="upload"] .tagrow { grid-template-columns: 1fr 44px; }
+    [data-feature="upload"] .tagrow input:nth-child(2) { grid-column: 1; }
+    [data-feature="upload"] .tagrow .btn-remove { grid-column: 2; grid-row: 1 / span 2; }
+  }
+</style>

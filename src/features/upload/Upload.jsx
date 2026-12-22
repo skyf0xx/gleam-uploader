@@ -1,0 +1,320 @@
+// The uploader island: drop files, review, sign in Gleam, upload, copy links.
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useMounted } from "../../lib/mounted.js";
+import { LICENSES, UNCONFIRMED, approvals, formatAr, formatSize, gleamInstallUrl, hasId, paidTotal, planTags, priceLabel, rowHeight, shortAddress, totalsText } from "./logic.js";
+import { fetchBalance } from "./net.js";
+import { sendBatch } from "./send.js";
+import { useUpload } from "./store.js";
+import { useWallet } from "./wallet.js";
+
+const ACTIVE = ["waiting", "signing", "uploading"];
+const LABELS = { waiting: "Waiting", signing: "Signing in Gleam" };
+
+function rowStatus(r) {
+  if (r.status === "uploading") return r.progress == null ? "Uploading" : `Uploading ${r.progress}%`;
+  if (r.status === "accepted") return r.free ? "Accepted" : "Accepted · confirming";
+  if (r.status === "signed") return "Signed, not sent";
+  if (r.status === "unconfirmed") return "Not confirmed";
+  return LABELS[r.status] ?? "";
+}
+
+function acceptedNote(r) {
+  return r.free ? "Usually served within about 10 seconds." : "The file confirms in about 20 minutes; the link works once it does.";
+}
+
+export default function Upload() {
+  const mounted = useMounted();
+  const { rows, license, customRows, notice, addFiles, remove, setTitle, setLicense, addTag, setTag, removeTag, patch, checkRow, retryPrices, reset } = useUpload();
+  const wallet = useWallet();
+  const [over, setOver] = useState(false);
+  const [titleOpen, setTitleOpen] = useState({});
+  const [reviewing, setReviewing] = useState(false);
+  const [running, setRunning] = useState(false);
+  const [msg, setMsg] = useState("");
+  const [copied, setCopied] = useState("");
+  const [balance, setBalance] = useState({ state: "idle" });
+  const [dry, setDry] = useState(false);
+  const [local, setLocal] = useState(false);
+  const [installUrl, setInstallUrl] = useState("https://gleamwallet.app/download");
+  const input = useRef(null);
+  const reviewHead = useRef(null);
+
+  const ready = rows.filter((r) => r.status === "ready");
+  const active = rows.some((r) => ACTIVE.includes(r.status));
+  const settled = rows.length > 0 && !ready.length && !active;
+  const paidReady = ready.filter((r) => !r.free);
+  const total = paidTotal(ready);
+  const plan = useMemo(() => planTags(ready, { license, customRows }), [ready, license, customRows]);
+  const connected = wallet.status === "connected";
+
+  useEffect(() => {
+    setInstallUrl(gleamInstallUrl(navigator.userAgent, location.href));
+    const host = location.hostname;
+    const isLocal = host === "localhost" || host === "127.0.0.1" || host === "[::1]";
+    setLocal(isLocal);
+    setDry(isLocal);
+  }, []);
+
+  // The header button is rendered by the layout; the island connects it and shows the short address.
+  useEffect(() => {
+    const btn = document.querySelector("[data-connect]");
+    if (!btn) return;
+    const onClick = () => {
+      if (useWallet.getState().status !== "connected") useWallet.getState().connect();
+    };
+    const paint = (s) => {
+      btn.textContent = s.status === "connected" ? shortAddress(s.address) : s.status === "connecting" ? "Connecting…" : "Connect Gleam";
+      btn.title = s.address ?? "";
+    };
+    btn.addEventListener("click", onClick);
+    paint(useWallet.getState());
+    const off = useWallet.subscribe(paint);
+    return () => {
+      btn.removeEventListener("click", onClick);
+      off();
+    };
+  }, []);
+
+  const needsBalance = connected && paidReady.length > 0;
+  useEffect(() => {
+    if (!needsBalance) return setBalance({ state: "idle" });
+    let live = true;
+    setBalance({ state: "loading" });
+    fetchBalance(wallet.address).then(
+      (w) => live && setBalance({ state: "ok", winston: w }),
+      () => live && setBalance({ state: "error" }),
+    );
+    return () => void (live = false);
+  }, [needsBalance, wallet.address]);
+
+  useEffect(() => {
+    if (reviewing) reviewHead.current?.focus();
+  }, [reviewing]);
+
+  const insufficient = balance.state === "ok" && total.state === "ok" && balance.winston < total.winston;
+
+  // Why the main button can't go on, or "".
+  let blocked = "";
+  if (!ready.length) blocked = "";
+  else if (plan.problem) blocked = plan.problem;
+  else if (total.state === "loading") blocked = "Waiting for prices.";
+  else if (total.state === "error") blocked = "A price couldn't be loaded, so nothing can be signed yet.";
+  else if (insufficient) blocked = `Not enough AR: this wallet has ${formatAr(balance.winston)} and the files need ${formatAr(total.winston)}.`;
+
+  const onFiles = (list) => {
+    const n = addFiles(list);
+    setMsg(n ? `${n} ${n === 1 ? "file" : "files"} added.` : "");
+  };
+
+  const onDrop = (e) => {
+    e.preventDefault();
+    setOver(false);
+    if (e.dataTransfer?.files?.length) onFiles(e.dataTransfer.files);
+  };
+
+  const start = async () => {
+    if (!connected) {
+      const a = await useWallet.getState().connect();
+      if (a) setReviewing(true);
+      return;
+    }
+    await useWallet.getState().refresh();
+    setReviewing(true);
+  };
+
+  const confirm = async () => {
+    const gleam = globalThis.gleam;
+    const batch = useUpload.getState().rows.filter((r) => r.status === "ready");
+    const fresh = planTags(batch, { license: useUpload.getState().license, customRows: useUpload.getState().customRows });
+    setReviewing(false);
+    if (!gleam || fresh.problem) return setMsg(fresh.problem ?? "Gleam isn't available.");
+    setRunning(true);
+    setMsg("Approve in Gleam. Keep this page open until every file is done.");
+    const bal = balance.state === "ok" ? balance.winston : null;
+    try {
+      await sendBatch({ rows: batch.map((r) => ({ key: r.key, file: r.file, free: r.free, tags: fresh.tagsFor(r) })), gleam, patch, dry, balance: bal });
+    } catch (e) {
+      batch.forEach((r) => {
+        const cur = useUpload.getState().rows.find((x) => x.key === r.key);
+        if (cur && ACTIVE.includes(cur.status)) patch(r.key, { status: cur.id ? "unconfirmed" : "ready", message: cur.id ? "" : `Failed: ${e?.message ?? e}` });
+      });
+    }
+    setRunning(false);
+    const after = useUpload.getState().rows;
+    const done = after.filter((r) => r.status === "accepted").length;
+    const unc = after.filter((r) => r.status === "unconfirmed").length;
+    const back = after.filter((r) => r.status === "ready").length;
+    setMsg([done && `${done} accepted.`, unc && `${unc} not confirmed: check the link before uploading again.`, back && `${back} not uploaded; nothing charged.`].filter(Boolean).join(" ") || "Done.");
+  };
+
+  const copy = async (id) => {
+    try {
+      await navigator.clipboard.writeText(id);
+      setCopied(id);
+      setTimeout(() => setCopied((c) => (c === id ? "" : c)), 2000);
+    } catch {
+      setMsg("Couldn't copy. Select the link and copy it by hand.");
+    }
+  };
+
+  const everything = mounted ? rows : [];
+  const showDrop = !running && !active && !reviewing && !settled;
+
+  return (
+    <div className="uploader">
+      {showDrop && (
+        <div
+          className="dropzone"
+          data-over={over ? "true" : "false"}
+          onDragOver={(e) => { e.preventDefault(); setOver(true); }}
+          onDragLeave={() => setOver(false)}
+          onDrop={onDrop}
+        >
+          <strong>{rows.length ? "Drop more files here" : "Drop your files here"}</strong>
+          <span className="muted">or click to choose · free up to 100 KB each</span>
+          <input
+            ref={input}
+            id="upload-files"
+            className="sr-only"
+            type="file"
+            multiple
+            onChange={(e) => { onFiles(e.target.files); e.target.value = ""; }}
+          />
+          <label htmlFor="upload-files" className="pill-btn choose">Choose files</label>
+        </div>
+      )}
+
+      {notice && <p className="status">{notice}</p>}
+
+      {everything.length > 0 && (
+        <ul className="bands">
+          {everything.map((r) => (
+            <li key={r.key} className="band" style={{ minHeight: rowHeight(r.size) }}>
+              <span className="name">{r.name}</span>
+              <span className="size">{formatSize(r.size)}</span>
+              <span className="pill">{priceLabel(r)}</span>
+              {r.status === "ready" && (
+                <>
+                  <button type="button" className="pill-btn small" aria-expanded={!!titleOpen[r.key]} onClick={() => setTitleOpen({ ...titleOpen, [r.key]: !titleOpen[r.key] })}>
+                    {r.title ? "Title ✓" : "Title"}
+                  </button>
+                  <button type="button" className="btn-remove" aria-label={`Remove ${r.name} from the list`} onClick={() => remove(r.key)}>✕</button>
+                </>
+              )}
+              {r.status === "ready" && titleOpen[r.key] && (
+                <label className="row-full">
+                  Title (optional)
+                  <input value={r.title} maxLength={200} onChange={(e) => setTitle(r.key, e.target.value)} />
+                </label>
+              )}
+              {r.status !== "ready" && (
+                <span className="row-state">
+                  {rowStatus(r)}
+                  {r.status === "uploading" && r.progress != null && <progress max="100" value={r.progress} aria-label={`Uploading ${r.name}`} />}
+                </span>
+              )}
+              {r.status === "ready" && r.message && <span className="row-note" role="note">{r.message}</span>}
+              {r.status === "accepted" && <span className="row-note">{acceptedNote(r)}</span>}
+              {r.status === "signed" && <span className="row-note">{r.message} Id: <code>{r.id}</code></span>}
+              {r.status === "unconfirmed" && (
+                <span className="row-note warn">
+                  {UNCONFIRMED}
+                  {r.message && <> {r.message}</>}
+                </span>
+              )}
+              {hasId(r) && r.status !== "signed" && (
+                <span className="row-links">
+                  <a className="pill" href={`https://arweave.net/${r.id}`} target="_blank" rel="noopener noreferrer">{`arweave.net/${r.id.slice(0, 8)}…`}<span className="sr-only"> (opens in a new tab)</span></a>
+                  <button type="button" className="pill" onClick={() => copy(r.id)} aria-label={`Copy ID of ${r.name}`}>{copied === r.id ? "Copied" : "Copy ID"}</button>
+                  {r.status === "unconfirmed" && <button type="button" className="pill" onClick={() => checkRow(r.key)}>Check link</button>}
+                </span>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+
+      {mounted && ready.length > 0 && !reviewing && !running && (
+        <details className="advanced">
+          <summary>Advanced</summary>
+          <p className="muted">Applied to every file in this batch. Tags are public and permanent.</p>
+          <label>
+            License
+            <select value={license} onChange={(e) => setLicense(e.target.value)}>
+              {LICENSES.map((l) => <option key={l.value} value={l.value}>{l.label}</option>)}
+            </select>
+          </label>
+          <fieldset>
+            <legend>Custom tags</legend>
+            {customRows.map((t, i) => (
+              <div className="tagrow" key={t.id}>
+                <input aria-label={`Tag ${i + 1} name`} placeholder="Name" value={t.name} onChange={(e) => setTag(t.id, { name: e.target.value })} />
+                <input aria-label={`Tag ${i + 1} value`} placeholder="Value" value={t.value} onChange={(e) => setTag(t.id, { value: e.target.value })} />
+                <button type="button" className="btn-remove" aria-label={`Remove tag ${i + 1}`} onClick={() => removeTag(t.id)}>✕</button>
+              </div>
+            ))}
+            <button type="button" onClick={addTag}>Add tag</button>
+          </fieldset>
+          {plan.problem && <p className="status bad" id="tag-problem">{plan.problem}</p>}
+        </details>
+      )}
+
+      {mounted && ready.length > 0 && !reviewing && !running && (
+        <div className="totals">
+          <div>
+            <strong>{totalsText(ready)}</strong>
+            <div>Uploaded files can't be deleted.</div>
+            {connected && paidReady.length > 0 && (
+              <div>{balance.state === "ok" ? `Wallet balance: ${formatAr(balance.winston)}` : balance.state === "error" ? "Wallet balance unavailable" : "Checking balance…"}</div>
+            )}
+          </div>
+          <button type="button" className="btn-primary" onClick={start} disabled={!!blocked || wallet.status === "connecting"} aria-describedby={blocked ? "block-why" : undefined}>
+            {connected ? "Review and sign" : wallet.status === "connecting" ? "Connecting…" : "Connect Gleam to sign"}
+          </button>
+        </div>
+      )}
+      {mounted && blocked && !reviewing && <p className="status bad" id="block-why">{blocked}{total.state === "error" && <> <button type="button" className="link" onClick={retryPrices}>Retry prices</button></>}</p>}
+
+      {mounted && (wallet.status === "missing" || wallet.status === "error") && (
+        <p className="status bad">
+          {wallet.error} {wallet.status === "missing" && <a href={installUrl}>Get Gleam</a>}
+        </p>
+      )}
+
+      {mounted && reviewing && (
+        <section className="review" aria-labelledby="review-h">
+          <h3 id="review-h" tabIndex={-1} ref={reviewHead}>Review before signing</h3>
+          <ul className="review-list">
+            {ready.map((r) => (
+              <li key={r.key}><span className="name">{r.name}</span> <span className="mono">{formatSize(r.size)}</span> <span className="pill review-pill">{priceLabel(r)}</span></li>
+            ))}
+          </ul>
+          <p><strong>{totalsText(ready)}</strong></p>
+          <p>Gleam will ask you to approve {approvals(ready)} {approvals(ready) === 1 ? "request" : "requests"}{ready.some((r) => r.free) ? ` (the free files are one request${paidReady.length ? `, then ${paidReady.length} paid ${paidReady.length === 1 ? "file" : "files"} one by one` : ""})` : ""}. Prices come from arweave.net now; Gleam shows the final fee.</p>
+          <p className="warn-box"><strong>Uploads are permanent.</strong> Nobody can change or delete a file once it is uploaded, and anyone can read it.</p>
+          {local && (
+            <label className="check">
+              <input type="checkbox" checked={dry} onChange={(e) => setDry(e.target.checked)} /> Dry run: sign in Gleam but don't send (local testing)
+            </label>
+          )}
+          <div className="row">
+            <button type="button" className="btn-primary" onClick={confirm}>{dry ? "Sign (dry run)" : "Sign and upload"}</button>
+            <button type="button" onClick={() => setReviewing(false)}>Back</button>
+          </div>
+        </section>
+      )}
+
+      {mounted && settled && (
+        <div className="totals">
+          <div>
+            <strong>{rows.some((r) => r.status === "unconfirmed") ? "Some files need a check." : rows.every((r) => r.status === "signed") ? "Dry run complete." : "Upload finished."}</strong>
+            <div>Free files are served in about 10 seconds. Paid files confirm in about 20 minutes.</div>
+          </div>
+          <button type="button" className="btn-dark" onClick={() => { reset(); setTitleOpen({}); setMsg(""); }}>Upload more</button>
+        </div>
+      )}
+
+      <p className="status" role="status" aria-live="polite">{mounted ? msg : ""}</p>
+    </div>
+  );
+}
