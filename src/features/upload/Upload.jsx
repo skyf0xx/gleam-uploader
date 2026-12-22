@@ -358,20 +358,26 @@ export default function Upload() {
       )}
 
       {mounted && reviewing && (
-        <section className="review" aria-labelledby="review-h">
-          <h3 id="review-h" tabIndex={-1} ref={reviewHead}>Review before signing</h3>
-          <ul className="review-list">
-            {ready.map((r) => (
-              <li key={r.key}><span className="name">{r.name}</span> <span className="mono size">{formatSize(r.size)}</span> <span className="mono price">{priceLabel(r)}</span></li>
-            ))}
-            <li className="review-total"><span className="name">Total</span> <span className="mono price">{total.state === "ok" ? formatAr(total.winston) : total.state === "none" ? "0 AR" : total.state === "error" ? "Price unavailable" : "…"}</span></li>
-          </ul>
-          <p>{approval.heading}</p>
-          <ul className="approvals">{approval.steps.map((t) => <li key={t}>{t}</li>)}</ul>
-          <p className="warn-box"><strong>Uploads are public and permanent.</strong></p>
-          <div className="row review-actions">
-            <button type="button" onClick={() => setReviewing(false)}>Back</button>
-            <button type="button" className="btn-primary" onClick={confirm}>Sign and upload</button>
+        <section className="confirm" aria-labelledby="review-h">
+          <div className="confirm-top">
+            <div>
+              <h3 id="review-h" tabIndex={-1} ref={reviewHead}>Review before signing</h3>
+              <p className="confirm-lead">Uploads are public and permanent.</p>
+            </div>
+            <div className="confirm-total">
+              <span>Total</span>
+              <strong>{total.state === "ok" ? formatAr(total.winston) : total.state === "none" ? "Free" : total.state === "error" ? "Price unavailable" : "…"}</strong>
+            </div>
+          </div>
+          <div className="confirm-bottom">
+            <div className="approvals">
+              <p>{approval.heading}</p>
+              <ol>{approval.steps.map((t) => <li key={t}>{t}</li>)}</ol>
+            </div>
+            <div className="row review-actions">
+              <button type="button" className="btn-ghost" onClick={() => setReviewing(false)}>Back</button>
+              <button type="button" className="btn-primary" onClick={confirm}>Sign and upload</button>
+            </div>
           </div>
         </section>
       )}
