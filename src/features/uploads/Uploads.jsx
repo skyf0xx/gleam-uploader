@@ -12,11 +12,15 @@ function useHeader(onRestored) {
     const btn = document.querySelector("[data-connect]");
     if (!btn) return;
     const onClick = () => {
-      if (useWallet.getState().status !== "connected") useWallet.getState().connect();
+      const w = useWallet.getState();
+      if (w.status === "connected") w.disconnect();
+      else w.connect();
     };
     const paint = (s) => {
       btn.textContent = s.status === "connected" ? shortAddress(s.address) : s.status === "connecting" ? "Connecting…" : "Connect Gleam";
-      btn.title = s.address ?? "";
+      btn.title = s.status === "connected" ? "Disconnect" : "";
+      if (s.status === "connected") btn.setAttribute("aria-label", `Disconnect ${s.address}`);
+      else btn.removeAttribute("aria-label");
       const link = document.querySelector("[data-uploads-link]");
       if (link) link.hidden = s.status !== "connected";
     };
