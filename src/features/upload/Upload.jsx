@@ -336,9 +336,6 @@ export default function Upload() {
         <div className="totals">
           <div>
             <div>Uploaded files can't be deleted.</div>
-            {connected && paidReady.length > 0 && (
-              <div>{balance.state === "ok" ? `Wallet balance: ${formatAr(balance.winston)}` : balance.state === "error" ? "Wallet balance unavailable" : "Checking balance…"}</div>
-            )}
           </div>
           <div className="actions">
           <button type="button" className="btn-ghost" aria-expanded={showAdv} aria-controls="advanced" onClick={() => setShowAdv(!showAdv)}>
