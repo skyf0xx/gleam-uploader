@@ -28,6 +28,12 @@ import Upload from "./Upload.jsx";
   [data-feature="upload"] .intro { view-transition-name: upload-intro; }
   [data-feature="upload"] .dropzone { view-transition-name: upload-drop; }
   ::view-transition-group(upload-intro), ::view-transition-group(upload-drop) { animation-duration: 0.45s; animation-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1); }
+  /* When the list fills, the rows and the page around them wait for the drop zone's 0.45s glide, so the eye goes from the zone to the first row. */
+  [data-feature="upload"] .bands { view-transition-name: upload-bands; }
+  [data-feature="upload"] .totals { view-transition-name: upload-totals; }
+  :root:has([data-feature="upload"] .bands)::view-transition-old(root), :root:has([data-feature="upload"] .bands)::view-transition-new(root) { animation-delay: 0.45s; }
+  :root:has([data-feature="upload"] .bands)::view-transition-new(upload-bands), :root:has([data-feature="upload"] .bands)::view-transition-new(upload-totals) { animation: upload-rows-in 0.3s 0.45s ease-out both; }
+  @keyframes upload-rows-in { from { opacity: 0; transform: translateY(16px); } }
   [data-feature="upload"] .band .name { flex: 1 1 0; }
   [data-feature="upload"] .band > .size { flex: 0 0 5.5rem; text-align: right; font-variant-numeric: tabular-nums; }
   [data-feature="upload"] .band > .pill { flex: 0 0 9rem; text-align: center; white-space: nowrap; }
