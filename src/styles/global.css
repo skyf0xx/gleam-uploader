@@ -46,14 +46,8 @@ code { font-family: var(--mono); font-size: 0.9em; word-break: break-all; }
 /* Header */
 header.site { position: sticky; top: 0; z-index: 10; background: var(--paper); border-bottom: 3px solid var(--ink); }
 header.site .wrap { display: flex; align-items: center; justify-content: space-between; gap: 1rem; min-height: 4.5rem; flex-wrap: wrap; padding-top: 0.5rem; padding-bottom: 0.5rem; }
-.brand { display: inline-flex; align-items: center; gap: 0.7rem; font-weight: 800; font-size: 1.25rem; letter-spacing: -0.02em; text-decoration: none; min-height: 44px; }
-.prism { display: inline-flex; gap: 2px; height: 28px; }
-.prism i { display: block; width: 6px; height: 100%; }
-.prism i:nth-child(1) { background: var(--red); }
-.prism i:nth-child(2) { background: var(--violet); }
-.prism i:nth-child(3) { background: var(--blue); }
-.prism i:nth-child(4) { background: var(--yellow); }
-.prism i:nth-child(5) { background: var(--green); }
+.brand { display: inline-flex; flex-wrap: wrap; align-content: center; align-items: baseline; gap: 0.5rem; padding-top: 0.5rem; font-weight: 800; font-size: 1.25rem; letter-spacing: -0.02em; text-decoration: none; min-height: 44px; }
+.mark { flex: none; display: block; }
 header.site nav { display: flex; align-items: center; gap: 1.25rem; }
 header.site nav a { display: inline-flex; align-items: center; min-height: 44px; font-weight: 700; }
 
