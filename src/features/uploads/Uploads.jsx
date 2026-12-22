@@ -94,6 +94,7 @@ function Tile({ item }) {
 }
 
 // The whole row opens the upload: the title link stretches over it.
+// A row standing for repeat uploads of one file opens nothing: it expands to list every upload with its own link.
 function Row({ item, label, now, fresh }) {
   const date = formatDate(item.time);
   const name = item.fileName && item.fileName !== item.label ? item.fileName : "";
@@ -101,25 +102,30 @@ function Row({ item, label, now, fresh }) {
   const href = host ? `https://${host}/` : `https://arweave.net/${item.id}`;
   const [open, setOpen] = useState(false);
   const copies = item.copies ?? [];
+  const grouped = copies.length > 0;
   const isFresh = fresh.has(item.id) || copies.some((c) => fresh.has(c.id));
   return (
-    <li className={isFresh ? "entry fresh" : "entry"} data-fresh={isFresh || undefined}>
+    <li className={["entry", isFresh && "fresh", grouped && "grouped", open && "open"].filter(Boolean).join(" ")} data-fresh={isFresh || undefined}>
       <Tile item={item} />
       <span className="info">
-        <span className="title-line">
+        {grouped ? (
+          <button type="button" className="title" aria-expanded={open} aria-controls={`copies-${item.id}`} onClick={() => setOpen(!open)}>
+            {item.label}<span className="sr-only">: uploaded more than once, {open ? "hide" : "show"} every link</span>
+          </button>
+        ) : (
           <a className="title" href={href} target="_blank" rel="noopener noreferrer">{item.label}<span className="sr-only"> (opens in a new tab)</span></a>
-          {copies.length > 0 && (
-            <button type="button" className="copies-btn" aria-expanded={open} aria-controls={`copies-${item.id}`} onClick={() => setOpen(!open)}>
-              ×{copies.length + 1}<span className="sr-only"> uploads of this file: {open ? "hide" : "show"} the older ones</span>
-            </button>
-          )}
-        </span>
+        )}
         {name && <span className="file">{name}</span>}
       </span>
       <span className="meta">
       <span className="size">{item.size != null ? formatSize(item.size) : ""}</span>
       {date ? <time className="when" dateTime={date} title={formatFull(item.time)}>{rowTime(item, label, now)}</time> : <span className="when" />}
-      {item.pending ? (
+      {grouped ? (
+        <span className="where toggle" aria-hidden="true">
+          {open ? "Hide links" : "Show links"}
+          <svg className="chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><path d="M6 9l6 6 6-6" /></svg>
+        </span>
+      ) : item.pending ? (
         <span className="state">
           <span className="pill" title="Waiting for arweave.net to confirm it, about 20 minutes">Pending</span>
           <span className="eta">{pendingNote(item.time, now)}</span>
@@ -128,23 +134,23 @@ function Row({ item, label, now, fresh }) {
         <span className="where">{host ?? `arweave.net/${item.id.slice(0, 8)}…`}</span>
       )}
       </span>
-      {open && (
+      {grouped && open && (
         <ul className="copies" id={`copies-${item.id}`}>
-          {copies.map((c) => <Copy key={c.id} item={c} />)}
+          {[item, ...copies].map((c) => <Copy key={c.id} item={c} now={now} />)}
         </ul>
       )}
     </li>
   );
 }
 
-// An older upload of the same file: when, and its own link.
-function Copy({ item }) {
+// One upload of a repeated file: when, whether it's confirmed, and its own link.
+function Copy({ item, now }) {
   const host = useShortHost(item.id, item.pending);
   const href = host ? `https://${host}/` : `https://arweave.net/${item.id}`;
   return (
     <li>
       <span className="when">{formatFull(item.time) || "Undated"}</span>
-      {item.pending && <span className="pill">Pending</span>}
+      {item.pending && <span className="pill" title={pendingNote(item.time, now)}>Pending</span>}
       <a href={href} target="_blank" rel="noopener noreferrer">{host ?? `arweave.net/${item.id.slice(0, 8)}…`}<span className="sr-only"> (opens in a new tab)</span></a>
     </li>
   );
