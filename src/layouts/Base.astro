@@ -17,6 +17,11 @@ const sandbox = (id) => {
   return `https://${out}.arweave.net/${id}`;
 };
 const og = OG_IMAGE_ID ? sandbox(OG_IMAGE_ID) : null;
+// The nav item for this page, marked active; the 404 page has none.
+// Pages build flat (build.format "file"), so the path may end in .html.
+const page = Astro.url.pathname.replace(/(\.html|\/)+$/, "").replace(/\/index$/, "");
+const here = page === "" ? "upload" : page.endsWith("/uploads") ? "uploads" : "";
+const current = (id) => (here === id ? "page" : undefined);
 ---
 <!DOCTYPE html>
 <html lang="en">
@@ -77,7 +82,8 @@ const og = OG_IMAGE_ID ? sandbox(OG_IMAGE_ID) : null;
       <span>Gleam Uploader</span>
     </a>
     <nav aria-label="Main">
-      <a href="uploads" data-uploads-link hidden>My uploads</a>
+      <a href="./" aria-current={current("upload")}>Upload</a>
+      <a href="uploads" aria-current={current("uploads")} data-uploads-link hidden>My uploads</a>
       <button type="button" class="connect" data-connect>Connect Gleam</button>
     </nav>
   </div>
