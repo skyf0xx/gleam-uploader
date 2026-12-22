@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { useMounted } from "../../lib/mounted.js";
 import { formatSize, shortAddress } from "../upload/logic.js";
 import { useWallet } from "../upload/wallet.js";
-import { formatDate, formatFull, pendingNote, shortHost, timeAgo } from "./logic.js";
+import { PAGE_SIZE, formatDate, formatFull, pendingNote, shortHost, timeAgo } from "./logic.js";
 import { useUploads } from "./store.js";
 
 // The header button belongs to the layout; this island connects it and shows the short address.
@@ -175,7 +175,7 @@ export default function Uploads() {
       )}
       {items.length > 0 && hasNext && (
         <div className="more">
-          <button type="button" onClick={more} disabled={status === "more"}>{status === "more" ? "Loading…" : "Load more"}</button>
+          <button type="button" onClick={more} disabled={status === "more"}>{status === "more" ? "Loading…" : `Load ${PAGE_SIZE} more`}</button>
         </div>
       )}
     </div>
