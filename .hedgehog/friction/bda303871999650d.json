@@ -1,0 +1,7 @@
+{
+  "task": "UPLOAD-UI",
+  "note": "permaweb-frontend skill doesn't document the Gleam provider for browser uploads (signDataItem/batchSignDataItem return shape, which permissions cover data items, no batch sign for L1 txs), and references/games-and-media.md marks browser signDataItem+upload as unverified; permaweb-eng had to infer from tools/lib/gleam-sign.html.",
+  "logged_at": "2026-12-22T07:10:26.243Z",
+  "resolved_at": null,
+  "resolved_reason": null
+}

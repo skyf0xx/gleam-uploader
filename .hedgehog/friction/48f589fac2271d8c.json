@@ -1,0 +1,7 @@
+{
+  "task": "UPLOAD-UI",
+  "note": "UPLOAD-UI built the approved 'Layers' design loosely (extra heading/lede, boxed bands, mono totals) and needed a correction round: the shell's index.astro owned the hero, so the drop-zone-beside-headline layout couldn't be built inside the feature's scope without a narrow shell fix.",
+  "logged_at": "2026-12-22T07:10:26.555Z",
+  "resolved_at": null,
+  "resolved_reason": null
+}

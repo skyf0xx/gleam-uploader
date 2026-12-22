@@ -1,0 +1,7 @@
+{
+  "task": "UPLOAD-UI",
+  "note": "tools/lib/target.mjs gives frontend-only apps dev:false, so the skill's dev-identity signing path never applies, and the web template's wallet.js falls back to window.arweaveWallet, which doesn't fit a Gleam-only app. The 'local' kind template (a text list) is far from a file-drop island.",
+  "logged_at": "2026-12-22T07:10:26.398Z",
+  "resolved_at": null,
+  "resolved_reason": null
+}
