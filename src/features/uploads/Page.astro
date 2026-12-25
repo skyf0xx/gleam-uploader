@@ -54,6 +54,19 @@ import Uploads from "./Uploads.jsx";
     [data-feature="uploads"] .meta { display: contents; }
     [data-feature="uploads"] .size, [data-feature="uploads"] .when { text-align: right; }
   }
+  @media (max-width: 600px) {
+    [data-feature="uploads"] h1 { margin-bottom: 1rem; }
+    [data-feature="uploads"] .search input { flex-basis: 100%; max-width: none; }
+    [data-feature="uploads"] .group { position: sticky; top: 0; z-index: 2; padding-inline: 1rem; }
+    [data-feature="uploads"] .entry { padding: 0.75rem 1rem; gap: 0.15rem 0.8rem; }
+    [data-feature="uploads"] .tile { align-self: start; }
+    [data-feature="uploads"] .file { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    [data-feature="uploads"] .meta { gap: 0 0.9rem; }
+    [data-feature="uploads"] .size, [data-feature="uploads"] .when, [data-feature="uploads"] .where, [data-feature="uploads"] .eta { font-size: 0.8rem; }
+    [data-feature="uploads"] .copies { padding-left: 0; gap: 0; }
+    [data-feature="uploads"] .copies li { row-gap: 0; }
+    [data-feature="uploads"] .copies a { display: inline-flex; align-items: flex-start; min-height: 44px; font-size: 0.8rem; }
+  }
   [data-feature="uploads"] .entry.fresh { box-shadow: inset 5px 0 0 var(--violet); animation: uploads-fresh 4s ease-out both; }
   @keyframes uploads-fresh { from { background: #ede9fe; } to { background: transparent; } }
   [data-feature="uploads"] .skeleton { min-height: 4.4rem; }
