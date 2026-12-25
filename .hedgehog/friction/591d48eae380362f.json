@@ -1,0 +1,7 @@
+{
+  "task": "upload-ui",
+  "note": "Phone layout of the upload rows, header and review step shipped broken: file names wrapped to two letters a line at 360px. The user found it with a screenshot after deploy; the ui gate checks no narrow viewport.",
+  "logged_at": "2026-12-25T01:51:01.643Z",
+  "resolved_at": null,
+  "resolved_reason": null
+}
