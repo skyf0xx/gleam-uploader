@@ -120,11 +120,24 @@ nav.sections:not(:has(li)) { display: none; }
 .devpanel p { margin: 0.4rem 0; }
 .devpanel-open { position: fixed; right: 1rem; bottom: 1rem; z-index: 10; }
 
+/* Phones: brand and wallet share the first row and the page switch fills the second. The header scrolls away to leave the screen to the files. */
+@media (max-width: 600px) {
+  header.site { position: static; }
+  header.site .wrap { min-height: 0; gap: 0.5rem; }
+  header.site nav { display: contents; }
+  header.site .connect { min-width: 0; padding: 0 0.9rem; font-size: 14px; white-space: nowrap; }
+  header.site .switch { order: 1; flex: 1 0 100%; }
+  header.site .switch .seg { flex: 1; justify-content: center; }
+  .brand { flex-wrap: nowrap; padding-top: 0; font-size: 1.1rem; white-space: nowrap; }
+}
+@media (max-width: 350px) {
+  header.site .wrap { padding-inline: 1rem; }
+  header.site .connect { padding: 0 0.6rem; font-size: 12.5px; }
+  .brand { gap: 0.4rem; font-size: 0.95rem; }
+}
 @media (max-width: 480px) {
   .totals { flex-direction: column; align-items: stretch; text-align: center; }
   .totals button { width: 100%; }
-  header.site nav { gap: 0.5rem; }
-  header.site .switch .seg { padding: 0 0.75rem; font-size: 15px; }
 }
 @media (prefers-reduced-motion: no-preference) { button, .band { transition: background-color 0.15s, transform 0.15s; } button:not(:disabled):active { transform: translateY(1px); } }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; scroll-behavior: auto !important; } }
