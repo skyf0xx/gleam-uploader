@@ -208,7 +208,7 @@ export default function Upload() {
             multiple
             onChange={(e) => { onFiles(e.target.files); e.target.value = ""; }}
           />
-          <label htmlFor="upload-files" className="pill-btn choose">Choose files</label>
+          <label htmlFor="upload-files" className="pill-btn choose">{rows.length ? "Choose more files" : "Choose files"}</label>
         </div>
       )}
 
