@@ -1,13 +1,13 @@
-# Gleam Uploader
+# Gleam Files
 
-Put files on Arweave. Free up to 100 KB.
+Your files on Arweave, in folders and albums. Free up to 100 KB.
 
 ## Layout
 
 | Path | Purpose |
 |---|---|
 | `src/pages/` | Routes |
-| `src/features/` | Upload and My uploads |
+| `src/features/` | Files, Upload and My uploads |
 | `src/layouts/` | Page shell and head tags |
 | `src/lib/` | Shared helpers |
 | `src/styles/` | Global CSS and fonts |

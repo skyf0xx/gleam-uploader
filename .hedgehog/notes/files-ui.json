@@ -1,0 +1,15 @@
+{
+  "task": "FILES-UI",
+  "notes": [
+    {
+      "kind": "decision",
+      "note": "Folder index: App-Name 'Gleam Files Index', highest Seq wins, format documented in llms.md. Saves re-read the newest copy and replay the unsaved ops on it; when the newest copy can't be read, nothing is signed. New files are tagged 'Gleam Files'; queries keep matching 'Gleam Upload'.",
+      "logged_at": "2026-12-28T22:58:22.829Z"
+    },
+    {
+      "kind": "decision",
+      "note": "No backward compatibility with uploads tagged 'Gleam Upload': only App-Name 'Gleam Files' is listed (user's call).",
+      "logged_at": "2026-12-28T23:02:25.255Z"
+    }
+  ]
+}
