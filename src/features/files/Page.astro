@@ -86,17 +86,15 @@ import Files from "./Files.jsx";
   [data-feature="files"] .foot { display: flex; flex-wrap: wrap; gap: 0 1.5rem; margin: 1.5rem 0 0; }
 
   [data-feature="files"] .bar { position: fixed; inset: auto 0 0; z-index: 9; padding: 0.9rem 0 calc(0.9rem + env(safe-area-inset-bottom)); background: var(--ink); color: var(--paper); }
-  /* The bar slides up each time it changes purpose (a different animation name restarts it), and Save pulses twice so it isn't missed. */
+  /* The bar slides up each time it changes purpose (a different animation name restarts it), so it isn't missed. */
   [data-feature="files"] .bar[data-kind="select"] { animation: files-up 0.28s cubic-bezier(0.2, 0.8, 0.2, 1); }
   [data-feature="files"] .bar[data-kind="save"] { animation: files-up-save 0.4s cubic-bezier(0.2, 1.3, 0.4, 1); }
   [data-feature="files"] .bar[data-kind="flash"] { animation: files-up-flash 0.28s cubic-bezier(0.2, 0.8, 0.2, 1); }
-  [data-feature="files"] .bar[data-kind="save"] .btn-primary { animation: files-pulse 0.9s ease-out 0.4s 2; }
   /* The overshoot of the save bar must not show a gap under it. */
   [data-feature="files"] .bar[data-kind="save"]::after { content: ""; position: absolute; inset: 100% 0 auto; height: 2rem; background: var(--ink); }
   @keyframes files-up { from { transform: translateY(100%); } }
   @keyframes files-up-save { from { transform: translateY(100%); } }
   @keyframes files-up-flash { from { transform: translateY(100%); } }
-  @keyframes files-pulse { from { box-shadow: 0 0 0 0 rgb(250 204 21 / 0.9); } to { box-shadow: 0 0 0 14px rgb(250 204 21 / 0); } }
   [data-feature="files"] .bar .wrap { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem 1.5rem; min-height: 44px; }
   [data-feature="files"] .bar strong { font-size: 1.125rem; font-weight: 800; }
   [data-feature="files"] .bar-actions { display: flex; flex-wrap: wrap; gap: 0.6rem; }
