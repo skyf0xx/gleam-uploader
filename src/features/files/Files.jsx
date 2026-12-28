@@ -385,7 +385,6 @@ function Drive({ address }) {
           <section data-feature="upload" aria-labelledby="upload-title">
             <div className="intro">
               <h1 id="upload-title">Upload to {folderName(draft, folder)}</h1>
-              <p>Uploaded files are public and can never be deleted.</p>
             </div>
             <Upload folder={folder} onDone={() => open(folder)} />
           </section>
