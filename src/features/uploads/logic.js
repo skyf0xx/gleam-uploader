@@ -61,6 +61,7 @@ export function toItem(node) {
     label: titleOf({ title, fileName, id: node.id }),
     type: tag(node.tags, "Content-Type").toLowerCase(),
     size: node.data?.size ?? null,
+    folder: tag(node.tags, "Folder"),
     time: confirmed ? node.block.timestamp : unixTime(tag(node.tags, "Unix-Time")),
     pending: !confirmed,
     bundle: node.bundledIn?.id ?? null,
