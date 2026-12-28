@@ -1,13 +1,13 @@
 // Reading a wallet's uploads from arweave.net GraphQL: the query, the checked parse and the row fields.
 import * as v from "valibot";
-import { FILE_APPS } from "../upload/logic.js";
+import { APP_NAME } from "../upload/logic.js";
 
 export const GRAPHQL = "https://arweave.net/graphql";
 export const ARWEAVE = "https://arweave.net";
 export const PAGE_SIZE = 20;
 
-const QUERY = `query Uploads($owner: String!, $apps: [String!]!, $first: Int!, $after: String) {
-  transactions(owners: [$owner], tags: [{ name: "App-Name", values: $apps }], first: $first, after: $after, sort: HEIGHT_DESC) {
+const QUERY = `query Uploads($owner: String!, $app: String!, $first: Int!, $after: String) {
+  transactions(owners: [$owner], tags: [{ name: "App-Name", values: [$app] }], first: $first, after: $after, sort: HEIGHT_DESC) {
     pageInfo { hasNextPage }
     edges {
       cursor
@@ -19,7 +19,7 @@ const QUERY = `query Uploads($owner: String!, $apps: [String!]!, $first: Int!, $
 // The POST body for one page; `cursor` is the last edge of the page before, or null for the first.
 export function buildQuery(owner, cursor = null) {
   if (!owner || typeof owner !== "string") throw new Error("An address is needed to list uploads.");
-  return { query: QUERY, variables: { owner, apps: FILE_APPS, first: PAGE_SIZE, after: cursor } };
+  return { query: QUERY, variables: { owner, app: APP_NAME, first: PAGE_SIZE, after: cursor } };
 }
 
 const Count = v.pipe(v.union([v.string(), v.number()]), v.transform(Number), v.number(), v.integer(), v.minValue(0));

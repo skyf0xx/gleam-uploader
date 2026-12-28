@@ -10,7 +10,7 @@ const node = (id, over = {}) => ({
   id,
   data: { size: "1234" },
   tags: [
-    { name: "App-Name", value: "Gleam Upload" },
+    { name: "App-Name", value: "Gleam Files" },
     { name: "File-Name", value: `${id}.png` },
     { name: "Title", value: `Title ${id}` },
     { name: "Unix-Time", value: "1700000000" },
@@ -25,12 +25,12 @@ const page = (nodes, hasNextPage = false) => ({
 const reply = (body, status = 200) => ({ ok: status < 400, status, json: async () => body });
 
 describe("buildQuery", () => {
-  it("asks for this owner's files under the current and the earlier app name, newest block first", () => {
+  it("asks for this owner's Gleam Files items, newest block first", () => {
     const q = buildQuery(OWNER);
-    expect(q.variables).toEqual({ owner: OWNER, apps: ["Gleam Files", "Gleam Upload"], first: PAGE_SIZE, after: null });
+    expect(q.variables).toEqual({ owner: OWNER, app: "Gleam Files", first: PAGE_SIZE, after: null });
     expect(PAGE_SIZE).toBe(20);
     expect(q.query).toContain("owners: [$owner]");
-    expect(q.query).toContain('name: "App-Name", values: $apps');
+    expect(q.query).toContain('name: "App-Name", values: [$app]');
     expect(q.query).toContain("sort: HEIGHT_DESC");
     expect(q.query).toContain("bundledIn { id }");
     expect(q.query).toContain("hasNextPage");
