@@ -1,45 +1,11 @@
 // My uploads: the connected wallet's files, read from arweave.net.
 import { useEffect, useState } from "react";
 import { useMounted } from "../../lib/mounted.js";
-import { formatSize, shortAddress } from "../upload/logic.js";
+import { formatSize } from "../upload/logic.js";
+import { useHeader } from "../upload/header.js";
 import { useWallet } from "../upload/wallet.js";
 import { PAGE_SIZE, SEARCH_FROM, collapseCopies, fileKind, filterItems, formatDate, formatFull, groupItems, hasThumb, newIds, pendingNote, rowTime, shortHost } from "./logic.js";
 import { useUploads } from "./store.js";
-
-// The header button belongs to the layout; this island connects it and shows the short address.
-function useHeader(onRestored) {
-  useEffect(() => {
-    const btn = document.querySelector("[data-connect]");
-    if (!btn) return;
-    const onClick = () => {
-      const w = useWallet.getState();
-      if (w.status === "connected") w.disconnect();
-      else w.connect();
-    };
-    const paint = (s) => {
-      btn.textContent = s.status === "connected" ? shortAddress(s.address) : s.status === "connecting" ? "Connecting…" : "Connect Gleam";
-      btn.title = s.status === "connected" ? "Disconnect" : "";
-      if (s.status === "connected") btn.setAttribute("aria-label", `Disconnect ${s.address}`);
-      else btn.removeAttribute("aria-label");
-      const link = document.querySelector("[data-uploads-link]");
-      if (link) link.hidden = s.status !== "connected";
-    };
-    btn.addEventListener("click", onClick);
-    const restore = () => useWallet.getState().restore();
-    restore().finally(onRestored);
-    const onFocus = () => useWallet.getState().refresh();
-    addEventListener("gleamWalletLoaded", restore);
-    addEventListener("focus", onFocus);
-    paint(useWallet.getState());
-    const off = useWallet.subscribe(paint);
-    return () => {
-      btn.removeEventListener("click", onClick);
-      removeEventListener("gleamWalletLoaded", restore);
-      removeEventListener("focus", onFocus);
-      off();
-    };
-  }, []);
-}
 
 const hosts = new Map();
 
@@ -210,7 +176,7 @@ export default function Uploads() {
   const [restored, setRestored] = useState(false);
   const wallet = useWallet();
   const { items, status, error, hasNext, more, retry } = useUploads();
-  useHeader(() => setRestored(true));
+  useHeader({ onRestored: () => setRestored(true) });
   const [fresh] = useState(() => new Set(typeof location === "undefined" ? [] : newIds(location.hash)));
   const waiting = [...fresh].filter((id) => !items.some((i) => i.id === id)).length;
   const now = usePoll(items.some((i) => i.pending) || (waiting > 0 && status === "loaded"), waiting ? WAIT_MS : POLL_MS);
@@ -256,7 +222,7 @@ export default function Uploads() {
           {error} <button type="button" className="link" onClick={retry}>Retry</button>
         </p>
       )}
-      {empty && <p>No uploads yet. <a href="./">Upload a file</a></p>}
+      {empty && <p>No uploads yet. <a href="./#upload">Upload a file</a></p>}
       {(items.length >= SEARCH_FROM || query) && <Search query={query} setQuery={setQuery} shown={filterItems(items, query).length} total={items.length} hasNext={hasNext} />}
       {status === "loaded" && waiting > 0 && <p className="status" role="status">{waiting === 1 ? "Your new upload shows" : `${waiting} new uploads show`} here once arweave.net lists {waiting === 1 ? "it" : "them"}, usually within a minute.</p>}
       {items.length > 0 && <List shown={filterItems(items, query)} query={query} now={now} fresh={fresh} />}

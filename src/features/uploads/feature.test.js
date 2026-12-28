@@ -1,6 +1,6 @@
 // The query, the checked parse, the row fields and the paging store with a fake arweave.net.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { APP_NAME, GRAPHQL, PAGE_SIZE, buildQuery, collapseCopies, fileKind, filterItems, formatDate, formatFull, groupItems, hasThumb, groupLabel, newIds, parsePage, pendingNote, rowTime, shortForms, shortHost, timeAgo, titleOf, toItem } from "./logic.js";
+import { GRAPHQL, PAGE_SIZE, buildQuery, collapseCopies, fileKind, filterItems, formatDate, formatFull, groupItems, hasThumb, groupLabel, newIds, parsePage, pendingNote, rowTime, shortForms, shortHost, timeAgo, titleOf, toItem } from "./logic.js";
 import { fetchPage, useUploads } from "./store.js";
 
 const OWNER = "a".repeat(43);
@@ -25,13 +25,12 @@ const page = (nodes, hasNextPage = false) => ({
 const reply = (body, status = 200) => ({ ok: status < 400, status, json: async () => body });
 
 describe("buildQuery", () => {
-  it("asks for this owner's Gleam Upload items, newest block first", () => {
+  it("asks for this owner's files under the current and the earlier app name, newest block first", () => {
     const q = buildQuery(OWNER);
-    expect(q.variables).toEqual({ owner: OWNER, app: APP_NAME, first: PAGE_SIZE, after: null });
-    expect(APP_NAME).toBe("Gleam Upload");
+    expect(q.variables).toEqual({ owner: OWNER, apps: ["Gleam Files", "Gleam Upload"], first: PAGE_SIZE, after: null });
     expect(PAGE_SIZE).toBe(20);
     expect(q.query).toContain("owners: [$owner]");
-    expect(q.query).toContain('name: "App-Name", values: [$app]');
+    expect(q.query).toContain('name: "App-Name", values: $apps');
     expect(q.query).toContain("sort: HEIGHT_DESC");
     expect(q.query).toContain("bundledIn { id }");
     expect(q.query).toContain("hasNextPage");
