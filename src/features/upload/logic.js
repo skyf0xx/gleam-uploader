@@ -4,8 +4,6 @@ import { check, maxLength, minLength, object, pipe, safeParse, string, trim } fr
 export const FREE_LIMIT = 100 * 1000;
 export const MAX_FILE = 256 * 1000 * 1000;
 export const APP_NAME = "Gleam Files";
-// Every App-Name a wallet's files can carry: files uploaded as "Gleam Upload" are listed too.
-export const FILE_APPS = [APP_NAME, "Gleam Upload"];
 export const APP_VERSION = "1.0.0";
 // The Universal Data License: its tag terms are Commercial-Use and Derivation; no tag means not allowed.
 export const UDL = "yRj4a5KMctX_uOmKWCFJIjmY8DeJcusVk6-HzLiM_t8";
@@ -266,6 +264,12 @@ export async function itemId(raw) {
   const sig = raw.slice(2, 514);
   return b64url(new Uint8Array(await crypto.subtle.digest("SHA-256", sig)));
 }
+
+// The address of a base64url public key, and of the wallet that signed a data item (its key is the 512 bytes after the signature).
+const addressOf = async (key) => b64url(new Uint8Array(await crypto.subtle.digest("SHA-256", key)));
+export const keyAddress = (owner) => addressOf(fromB64url(owner));
+export const itemOwner = (raw) => addressOf(raw.slice(514, 1026));
+export const WRONG_WALLET = "Gleam signed with a different wallet";
 
 export const endsWith = (raw, data) => {
   if (raw.length < data.length) return false;

@@ -2,7 +2,7 @@
 // to the bundler; paid items are packed into one ANS-104 bundle carried by a single L1 transaction, signed in a second
 // request and uploaded in chunks to arweave.net. A row that was signed and then fails to upload is marked "unconfirmed"
 // and never signed again.
-import { bundleBytes, endsWith, isRejection, itemId } from "./logic.js";
+import { WRONG_WALLET, bundleBytes, endsWith, isRejection, itemId, itemOwner, keyAddress } from "./logic.js";
 import * as net from "./net.js";
 
 const BUNDLE_TAGS = [
@@ -14,8 +14,9 @@ const toBytes = (x) => (x instanceof Uint8Array ? x : x instanceof ArrayBuffer ?
 
 // rows: [{ key, file, free, tags }]. patch(key, fields) updates a row in the store.
 // balance (winston, bigint) blocks the paid request when the bundle's fee exceeds it; null skips the check.
+// owner is the address the page shows: a signature from any other wallet is thrown away before anything is sent or paid.
 // Returns nothing: every outcome is written to the rows.
-export async function sendBatch({ rows, gleam, patch, balance = null, deps = net }) {
+export async function sendBatch({ rows, gleam, patch, owner = null, balance = null, deps = net }) {
   const back = (list, message) => list.forEach((r) => patch(r.key, { status: "ready", message, progress: null }));
   const why = (e) => (isRejection(e) ? "Signing cancelled. Nothing was charged." : `Signing failed: ${e?.message ?? e}. Nothing was charged.`);
   rows.forEach((r) => patch(r.key, { status: "signing", message: "", progress: null }));
@@ -35,6 +36,7 @@ export async function sendBatch({ rows, gleam, patch, balance = null, deps = net
   try {
     for (let i = 0; i < rows.length; i++) {
       if (!endsWith(raws[i], datas[i])) throw new Error("Gleam changed the file's data");
+      if (owner && (await itemOwner(raws[i])) !== owner) throw new Error(WRONG_WALLET);
       items.push({ row: rows[i], raw: raws[i], id: await itemId(raws[i]) });
     }
   } catch (e) {
@@ -44,7 +46,7 @@ export async function sendBatch({ rows, gleam, patch, balance = null, deps = net
   const free = items.filter((x) => x.row.free);
   const paid = items.filter((x) => !x.row.free);
   free.forEach((x) => patch(x.row.key, { status: "waiting" }));
-  const tx = paid.length ? await signBundle({ paid, gleam, deps, back, why, balance }) : null;
+  const tx = paid.length ? await signBundle({ paid, gleam, deps, back, why, owner, balance }) : null;
 
   for (const x of free) {
     patch(x.row.key, { status: "uploading", id: x.id, progress: null });
@@ -58,7 +60,7 @@ export async function sendBatch({ rows, gleam, patch, balance = null, deps = net
   if (tx) await uploadBundle({ paid, tx, patch, deps });
 }
 
-async function signBundle({ paid, gleam, deps, back, why, balance }) {
+async function signBundle({ paid, gleam, deps, back, why, owner, balance }) {
   const rows = paid.map((x) => x.row);
   let tx;
   try {
@@ -75,6 +77,7 @@ async function signBundle({ paid, gleam, deps, back, why, balance }) {
     const signed = await gleam.sign(tx);
     tx.setSignature({ id: signed.id, owner: signed.owner, reward: signed.reward, tags: signed.tags, signature: signed.signature });
     if (!(await deps.verifyTx(tx))) throw new Error("the signature doesn't verify");
+    if (owner && (await keyAddress(signed.owner)) !== owner) throw new Error(WRONG_WALLET);
   } catch (e) {
     back(rows, why(e));
     return null;

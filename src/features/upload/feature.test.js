@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import Arweave from "arweave";
 import { ArweaveSigner, createData, unbundleData } from "@dha-team/arbundles";
 import {
-  FREE_LIMIT, UNCONFIRMED, approvalText, tagRowError, buildTags, cleanCustomTags, contentType, endsWith, formatAr, formatSize, gleamInstallUrl, goesToFiles, isFree,
+  FREE_LIMIT, UNCONFIRMED, approvalText, tagRowError, buildTags, cleanCustomTags, contentType, endsWith, itemOwner, keyAddress, formatAr, formatSize, gleamInstallUrl, goesToFiles, isFree,
   IMPLIED, LICENSES, UDL, bundleBytes, isRejection, itemId, niceTitle, paidTotal, partitionFiles, planTags, priceLabel, rowHeight, shortAddress, tagProblem, totalsText,
 } from "./logic.js";
 import * as net from "./net.js";
@@ -331,6 +331,30 @@ describe("sendBatch", () => {
     expect(gleam.sign).not.toHaveBeenCalled();
     expect(state.p.status).toBe("ready");
     expect(state.p.message).toMatch(/Not enough AR/);
+  });
+});
+
+describe("the signing wallet", () => {
+  it("reads a real item's wallet, and sends or pays nothing signed by another one", async () => {
+    const jwk = await Arweave.crypto.generateJWK();
+    const s = new ArweaveSigner(jwk);
+    const address = await Arweave.init({}).wallets.jwkToAddress(jwk);
+    const sign = async ({ data }) => {
+      const item = createData(data, s, { tags: [] });
+      await item.sign(s);
+      return new Uint8Array(item.getRaw());
+    };
+    const row = { key: "a", file: { arrayBuffer: async () => new Uint8Array([1, 2, 3]).buffer }, free: true, tags: [] };
+    expect(await itemOwner(await sign({ data: new Uint8Array([1]) }))).toBe(address);
+    expect(await keyAddress(jwk.n)).toBe(address);
+    const state = {};
+    const patch = (_, fields) => Object.assign(state, fields);
+    const postItem = vi.fn(async () => {});
+    await sendBatch({ rows: [row], gleam: { signDataItem: sign }, patch, owner: "x".repeat(43), deps: { postItem } });
+    expect(postItem).not.toHaveBeenCalled();
+    expect(state).toMatchObject({ status: "ready", message: expect.stringMatching(/different wallet.*Nothing was charged/) });
+    await sendBatch({ rows: [row], gleam: { signDataItem: sign }, patch, owner: address, deps: { postItem } });
+    expect(state.status).toBe("accepted");
   });
 });
 

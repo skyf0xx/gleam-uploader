@@ -149,7 +149,7 @@ export default function Upload() {
     setMsg("Approve in Gleam. Keep this page open until every file is done.");
     const bal = balance.state === "ok" ? balance.winston : null;
     try {
-      await sendBatch({ rows: batch.map((r) => ({ key: r.key, file: r.file, free: r.free, tags: fresh.tagsFor(r) })), gleam, patch, balance: bal });
+      await sendBatch({ rows: batch.map((r) => ({ key: r.key, file: r.file, free: r.free, tags: fresh.tagsFor(r) })), gleam, patch, owner: useWallet.getState().address, balance: bal });
     } catch (e) {
       batch.forEach((r) => {
         const cur = useUpload.getState().rows.find((x) => x.key === r.key);
