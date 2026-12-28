@@ -94,7 +94,7 @@ body:has([data-feature="upload"]) { overflow-x: clip; }
   [data-feature="upload"] .totals .sum-row strong { flex: none; }
   [data-feature="upload"] .sum-foot .actions { width: 100%; }
 }
-/* Phones: each row stacks as file name, title, then size and price, with the remove button at the top right. */
+/* Phones: each row stacks as file name, title, then size with the price at the right, under the remove button and above the total. */
 @media (max-width: 600px) {
   [data-feature="upload"] .band { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 0.25rem 0.9rem; }
   [data-feature="upload"] .band > * { grid-column: 1 / -1; }
@@ -103,7 +103,7 @@ body:has([data-feature="upload"]) { overflow-x: clip; }
   [data-feature="upload"] .band > .title-btn { justify-self: start; }
   [data-feature="upload"] .band > .title-input { margin-block: 0.5rem; }
   [data-feature="upload"] .band > .size { grid-column: 1; text-align: left; }
-  [data-feature="upload"] .band > .pill { grid-column: 2 / -1; justify-self: start; }
+  [data-feature="upload"] .band > .pill { grid-column: 2 / -1; justify-self: end; }
   [data-feature="upload"] .band > .row-state, [data-feature="upload"] .band > .row-note { margin-top: 0.4rem; }
   [data-feature="upload"] .band .row-links a { display: inline-flex; align-items: center; min-height: 44px; }
 }
