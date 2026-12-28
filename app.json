@@ -9,10 +9,6 @@
       "title": "Upload",
       "index": true
     },
-    "uploads": {
-      "kind": "local",
-      "title": "My uploads"
-    },
     "files": {
       "kind": "local",
       "title": "Files"

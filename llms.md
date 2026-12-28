@@ -5,8 +5,7 @@ bundle carried by a single L1 transaction, paid in AR from the wallet. Every sig
 page (`uploads`) lists the connected wallet's past uploads, read from Arweave.
 
 Files (`files`): shows every file the wallet uploaded, in folders. A folder that
-is mostly photos opens as an album; any folder can switch between Album and
-List. Select files to move, rename or hide them, or drag them onto a folder.
+is mostly photos shows as an album, any other as a list. Select files to move, rename or hide them, or drag them onto a folder.
 Changes collect in a bar and are saved together with one Gleam approval, free.
 Hidden files are listed under Hidden and can be shown again. Nothing is ever
 deleted, and folder and file names are public.
@@ -39,12 +38,3 @@ Pricing: free for each file of 100 KB or less; a larger file costs AR, paid
 once from the uploader's Gleam wallet, shown before signing. Uploads are
 permanent: nobody can change or delete them. Gleam is the only wallet the site
 signs with (get it at https://gleamwallet.app/download).
-
-My uploads (`uploads`): once Gleam is connected, the page lists every file the
-wallet uploaded here, newest first, 20 at a time. It asks
-arweave.net GraphQL (https://arweave.net/graphql) for transactions owned by the
-wallet's address with the tag App-Name "Gleam Files", free and paid alike, and
-reads Title, File-Name, Unix-Time and the block time from each result. A row
-with no block yet is marked Pending and links to https://arweave.net/<id>. A
-confirmed row links to its short offset address, https://<offset>.arweave.net/,
-from the offset headers of a HEAD on https://arweave.net/~arweave@2.9/raw=<id>.

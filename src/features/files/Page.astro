@@ -22,9 +22,6 @@ import Files from "./Files.jsx";
   [data-feature="files"] .sum { margin: 0.4rem 0 0; color: var(--muted); }
   [data-feature="files"] .sum .link { min-height: 0; padding: 0.3rem 0.4rem; color: var(--ink); }
   [data-feature="files"] .tools { display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: center; }
-  [data-feature="files"] .views { display: flex; gap: 2px; padding: 4px; border-radius: 12px; background: var(--paper); }
-  [data-feature="files"] .views button { min-height: 38px; padding: 0 0.9rem; border-radius: 9px; font-weight: 700; color: var(--muted); }
-  [data-feature="files"] .views button[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
   [data-feature="files"] .phone-only { display: none; }
   [data-feature="files"] .part { margin: 1.75rem 0 0.75rem; font-size: 1.25rem; letter-spacing: -0.01em; }
 
@@ -87,7 +84,6 @@ import Files from "./Files.jsx";
   [data-feature="files"] .empty :is(button, .pill-btn) { margin-top: 1.1rem; }
   [data-feature="files"] a.pill-btn { display: inline-flex; align-items: center; justify-content: center; text-decoration: none; }
   [data-feature="files"] .foot { display: flex; flex-wrap: wrap; gap: 0 1.5rem; margin: 1.5rem 0 0; }
-  [data-feature="files"] .foot a { display: inline-flex; align-items: center; min-height: 44px; font-weight: 700; }
 
   [data-feature="files"] .bar { position: fixed; inset: auto 0 0; z-index: 9; padding: 0.9rem 0 calc(0.9rem + env(safe-area-inset-bottom)); background: var(--ink); color: var(--paper); }
   [data-feature="files"] .bar .wrap { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem 1.5rem; min-height: 44px; }

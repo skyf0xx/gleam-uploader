@@ -2,10 +2,9 @@
 // `fetch` is read at call time so tests can replace it.
 import { APP_VERSION, WRONG_WALLET, endsWith, isRejection, itemId, itemOwner } from "../upload/logic.js";
 import { postItem } from "../upload/net.js";
-import { ARWEAVE, GRAPHQL, buildQuery, parsePage } from "../uploads/logic.js";
+import { ARWEAVE, GRAPHQL, buildQuery, parsePage } from "./arweave.js";
 import { EMPTY, INDEX_APP, applyAll, newest, parseIndex } from "./logic.js";
 
-export const FILE_PAGE = 100;
 // Free uploads end at 100 KB; this leaves room for the tags and the signature.
 export const INDEX_MAX = 95_000;
 // An index still listed without a block after this long was dropped by the network.
@@ -31,8 +30,7 @@ async function graphql(body) {
 }
 
 export async function listFiles(owner, cursor = null) {
-  const q = buildQuery(owner, cursor);
-  return parsePage(await graphql({ ...q, variables: { ...q.variables, first: FILE_PAGE } }));
+  return parsePage(await graphql(buildQuery(owner, cursor)));
 }
 
 const pipe = async (bytes, through) => new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(through)).arrayBuffer());

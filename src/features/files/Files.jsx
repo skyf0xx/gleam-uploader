@@ -7,7 +7,7 @@ import { formatSize, gleamInstallUrl } from "../upload/logic.js";
 import { useHeader } from "../upload/header.js";
 import { useUpload } from "../upload/store.js";
 import { useWallet } from "../upload/wallet.js";
-import { fileKind, formatFull } from "../uploads/logic.js";
+import { fileKind, formatFull } from "./arweave.js";
 import Modal from "./Modal.jsx";
 import Upload from "../upload/Upload.jsx";
 import {
@@ -299,7 +299,8 @@ function Drive({ address }) {
   // The automatic view is decided once per visit to a folder, so moving photos out doesn't flip it midway.
   if (mode === "folder" && s.files === "loaded" && here.length && held.current?.folder !== folder) held.current = { folder, view: autoView(folder, here) };
   const auto = held.current?.folder === folder ? held.current.view : autoView(folder, here);
-  const view = mode === "folder" ? s.views[folder] ?? auto : "list";
+  if (mode === "upload") held.current = null;
+  const view = mode === "folder" ? auto : "list";
   const photos = here.filter(isPhoto);
   const inGrid = view === "album" ? photos : [];
   const inRows = view === "album" ? here.filter((f) => !isPhoto(f)) : here;
@@ -409,11 +410,6 @@ function Drive({ address }) {
           </div>
           <div className="tools">
             {here.length > 0 && <button type="button" className="phone-only" onClick={() => (shared.picking ? clear() : setPicking(true))}>{shared.picking ? "Cancel" : "Select"}</button>}
-            {mode === "folder" && here.length > 0 && (
-              <div className="views" role="group" aria-label="View">
-                {["album", "list"].map((v) => <button type="button" className="plain" key={v} aria-pressed={view === v} onClick={() => s.setView(folder, v)}>{v === "album" ? "Album" : "List"}</button>)}
-              </div>
-            )}
             {mode === "folder" && <button type="button" onClick={() => setDialog({ t: "new" })} disabled={locked}>New folder</button>}
             {mode === "folder" && <button type="button" className="btn-primary" onClick={() => openUpload(folder)}>Upload</button>}
           </div>
@@ -455,8 +451,7 @@ function Drive({ address }) {
             {mode === "folder" && folder === ROOT && (
               <p className="foot">
                 {hidden.length > 0 && <button type="button" className="link" onClick={() => { location.hash = "hidden"; }}>Hidden ({hidden.length})</button>}
-                <a href="uploads">My uploads by date</a>
-              </p>
+                </p>
             )}
           </>
         )}

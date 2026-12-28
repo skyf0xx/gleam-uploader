@@ -1,5 +1,5 @@
 // The drive's state: the wallet's files, the newest saved index and the changes waiting to be saved.
-// Per wallet, this browser remembers the index it last saw, unsaved changes, chosen views and uploads that
+// Per wallet, this browser remembers the index it last saw, unsaved changes and uploads that
 // arweave.net doesn't list yet. All of it can be lost safely: Arweave holds the files and the saved index.
 import { create } from "zustand";
 import { builtOn, latestIndex, listFiles, saveIndex } from "./drive.js";
@@ -14,13 +14,13 @@ function read(address) {
   try {
     const s = JSON.parse(localStorage.getItem(KEY + address)) ?? {};
     const fresh = (s.recent ?? []).filter((i) => Date.now() / 1000 - i.time < RECENT_SECONDS);
-    return { base: s.base ?? null, ops: s.ops ?? [], sent: s.sent ?? null, views: s.views ?? {}, recent: fresh };
+    return { base: s.base ?? null, ops: s.ops ?? [], sent: s.sent ?? null, recent: fresh };
   } catch {
-    return { base: null, ops: [], sent: null, views: {}, recent: [] };
+    return { base: null, ops: [], sent: null, recent: [] };
   }
 }
 
-const blank = { address: null, listed: [], recent: [], base: null, ops: [], sent: null, recovered: false, views: {}, files: "idle", folders: "idle", error: "", folderError: "", saving: false, saveError: "" };
+const blank = { address: null, listed: [], recent: [], base: null, ops: [], sent: null, recovered: false, files: "idle", folders: "idle", error: "", folderError: "", saving: false, saveError: "" };
 
 // Listed files, with uploads arweave.net doesn't list yet on top.
 export function allFiles({ listed, recent }) {
@@ -32,10 +32,10 @@ export function allFiles({ listed, recent }) {
 // files and folders: "idle" | "loading" | "loaded" | "error".
 export const useDrive = create((set, get) => {
   const keep = () => {
-    const { address, base, ops, sent, views, recent } = get();
+    const { address, base, ops, sent, recent } = get();
     if (!address) return;
     try {
-      localStorage.setItem(KEY + address, JSON.stringify({ base, ops, sent, views, recent: recent.map(({ preview, ...i }) => i) }));
+      localStorage.setItem(KEY + address, JSON.stringify({ base, ops, sent, recent: recent.map(({ preview, ...i }) => i) }));
     } catch {
       // Storage is full or blocked: this session still works from memory.
     }
@@ -118,7 +118,6 @@ export const useDrive = create((set, get) => {
       put({ ops: changes(from, applyAll(from, next), allFiles(get())).length ? next : [], saveError: "" });
     },
     discard: () => put({ ops: [], recovered: false, saveError: "" }),
-    setView: (folder, view) => put({ views: { ...get().views, [folder]: view } }),
     // items: files just uploaded, shaped like listed ones.
     addRecent: (items) => put({ recent: [...items, ...get().recent.filter((r) => !items.some((i) => i.id === r.id))] }),
     // Returns whether the save reached Arweave. Changes stay in the list until it does.
