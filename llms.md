@@ -43,7 +43,7 @@ signs with (get it at https://gleamwallet.app/download).
 My uploads (`uploads`): once Gleam is connected, the page lists every file the
 wallet uploaded here, newest first, 20 at a time. It asks
 arweave.net GraphQL (https://arweave.net/graphql) for transactions owned by the
-wallet's address with the tag App-Name "Gleam Files" or "Gleam Upload" (its earlier name), free and paid alike, and
+wallet's address with the tag App-Name "Gleam Files", free and paid alike, and
 reads Title, File-Name, Unix-Time and the block time from each result. A row
 with no block yet is marked Pending and links to https://arweave.net/<id>. A
 confirmed row links to its short offset address, https://<offset>.arweave.net/,

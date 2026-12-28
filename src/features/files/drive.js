@@ -1,6 +1,6 @@
 // Reading a wallet's files and folder index from arweave.net, and saving a new copy of the index.
 // `fetch` is read at call time so tests can replace it.
-import { APP_VERSION, endsWith, isRejection, itemId } from "../upload/logic.js";
+import { APP_VERSION, WRONG_WALLET, endsWith, isRejection, itemId, itemOwner } from "../upload/logic.js";
 import { postItem } from "../upload/net.js";
 import { ARWEAVE, GRAPHQL, buildQuery, parsePage } from "../uploads/logic.js";
 import { EMPTY, INDEX_APP, applyAll, newest, parseIndex } from "./logic.js";
@@ -91,6 +91,18 @@ export async function latestIndex(owner, now = Date.now()) {
   return null;
 }
 
+// Whether the copy `at` was built on the save { id, seq }, following each copy to the one it replaced.
+export async function builtOn(at, save) {
+  let { id, index } = at;
+  for (let steps = 0; steps < 50 && index && index.seq > save.seq; steps++) {
+    id = index.prev;
+    if (id === save.id) return true;
+    const bytes = id && (await readItem(id));
+    index = bytes ? await decodeIndex(bytes) : null;
+  }
+  return id === save.id;
+}
+
 // Applies the changes to the newest copy, has Gleam sign the result once and posts it. `known` is the newest copy this
 // browser has seen, which arweave.net may not list yet.
 export async function saveIndex({ owner, ops, known, gleam, now = Date.now(), post = postItem }) {
@@ -111,6 +123,7 @@ export async function saveIndex({ owner, ops, known, gleam, now = Date.now(), po
   });
   const raw = out instanceof ArrayBuffer ? new Uint8Array(out) : out;
   if (!(raw instanceof Uint8Array) || !endsWith(raw, bytes)) throw new Error("Gleam returned an unexpected result.");
+  if ((await itemOwner(raw)) !== owner) throw new Error(`${WRONG_WALLET}. Nothing was saved.`);
   const id = await itemId(raw);
   await post(raw).catch(() => {
     throw new Error("Arweave didn't confirm the save.");

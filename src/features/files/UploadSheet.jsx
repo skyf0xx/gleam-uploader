@@ -11,15 +11,19 @@ import { plural } from "./logic.js";
 const STATE = { waiting: "Waiting", signing: "In Gleam", accepted: "Uploaded", unconfirmed: "Not confirmed" };
 const stateText = (r) => (r.status === "uploading" ? (r.progress == null ? "Uploading" : `${r.progress}%`) : STATE[r.status] ?? priceLabel(r));
 
+// Clears the list except for files whose upload was never confirmed.
+export const dropSettled = () => useUpload.setState((s) => ({ rows: s.rows.filter((r) => r.status === "unconfirmed"), notice: "" }));
+
 // The uploaded row as a listed file, shown until arweave.net lists the real one.
-const toFile = (r, folder) => ({
-  id: r.id, title: r.title, fileName: r.name, label: r.title || r.name, type: r.type.toLowerCase(), size: r.size, folder,
+const toFile = (r) => ({
+  id: r.id, title: r.title, fileName: r.name, label: r.title || r.name, type: r.type.toLowerCase(), size: r.size, folder: r.folder,
   time: Math.floor(Date.now() / 1000), pending: true, bundle: r.bundle ?? null,
   preview: r.type.startsWith("image/") ? URL.createObjectURL(r.file) : null,
 });
 
 export default function UploadSheet({ folder, name, address, onUploaded, onClose }) {
-  const { rows, notice, addFiles, remove, patch, checkRow, retryPrices, reset } = useUpload();
+  const { rows: every, notice, addFiles, remove, patch, checkRow, retryPrices } = useUpload();
+  const rows = every.filter((r) => !r.owner || r.owner === address);
   const [running, setRunning] = useState(false);
   const [message, setMessage] = useState("");
   const [over, setOver] = useState(false);
@@ -46,11 +50,12 @@ export default function UploadSheet({ folder, name, address, onUploaded, onClose
     const done = rows.filter((r) => r.status === "accepted" && r.id && !told.current.has(r.id));
     if (!done.length) return;
     done.forEach((r) => told.current.add(r.id));
-    onUploaded(done.map((r) => toFile(r, folder)));
-  }, [rows, folder, onUploaded]);
+    onUploaded(done.map(toFile));
+  }, [every, address, onUploaded]);
 
+  // An unconfirmed file may already be paid for, so it stays in the list, with its link, until it's confirmed.
   const close = () => {
-    reset();
+    dropSettled();
     onClose(told.current.size);
   };
 
@@ -59,16 +64,17 @@ export default function UploadSheet({ folder, name, address, onUploaded, onClose
     if (!gleam) return setMessage("Gleam isn't available. Reload the page and try again.");
     setMessage("");
     setRunning(true);
+    ready.forEach((r) => patch(r.key, { folder, owner: address }));
     try {
       if ((await gleam.getActiveAddress()) !== address) throw new Error("Gleam is on a different wallet now. Switch back to upload here.");
       const fresh = planTags(ready, { customRows: [], folder });
-      await sendBatch({ rows: ready.map((r) => ({ key: r.key, file: r.file, free: r.free, tags: fresh.tagsFor(r) })), gleam, patch, balance });
+      await sendBatch({ rows: ready.map((r) => ({ key: r.key, file: r.file, free: r.free, tags: fresh.tagsFor(r) })), gleam, patch, owner: address, balance });
     } catch (e) {
       setMessage(e?.message ?? String(e));
     }
     setRunning(false);
     const after = useUpload.getState().rows;
-    if (after.length && after.every((r) => r.status === "accepted")) {
+    if (ready.every((r) => after.find((x) => x.key === r.key)?.status === "accepted")) {
       // The effect above runs with the last rows before the sheet goes.
       setTimeout(() => close(), 0);
     }

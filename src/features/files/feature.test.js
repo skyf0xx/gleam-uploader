@@ -1,11 +1,12 @@
 // The index rules, and the drive's reads and saves against a fake arweave.net and a fake Gleam.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { itemId } from "../upload/logic.js";
-import { INDEX_MAX, decodeIndex, encodeIndex, latestIndex, saveIndex } from "./drive.js";
+import { itemId, itemOwner } from "../upload/logic.js";
+import { INDEX_MAX, builtOn, decodeIndex, encodeIndex, latestIndex, saveIndex } from "./drive.js";
 import { EMPTY, NewerIndex, ROOT, applyAll, autoView, changes, children, cover, filesIn, filesUnder, nameProblem, newFolderId, newest, parseHash, parseIndex, place, search, summary, trail, tree } from "./logic.js";
 import { allFiles, useDrive } from "./store.js";
 
-const OWNER = "o".repeat(43);
+// The address of the key the fake Gleam below signs with.
+const OWNER = await itemOwner(new Uint8Array(1044).fill(3));
 const id = (c) => c.repeat(43);
 const item = (c, over = {}) => ({ id: id(c), label: `File ${c}`, title: `File ${c}`, fileName: `${c}.jpg`, type: "image/jpeg", size: 1000, folder: "", time: 1700000000, pending: false, ...over });
 const add = (fid, name, parent = ROOT) => ({ t: "addFolder", id: fid, name, parent });
@@ -111,9 +112,10 @@ function arweave({ copies = {}, listed = Object.keys(copies), files = [], down =
   const net = { copies, listed, down };
   vi.stubGlobal("fetch", vi.fn(async (url, init) => {
     if (net.down) throw new Error("offline");
+    if (String(url).includes("bundler")) return new Response("{}");
     if (String(url).endsWith("/graphql")) {
       const { variables } = JSON.parse(init.body);
-      const index = !!variables.app;
+      const index = variables.app === "Gleam Files Index";
       const edges = index
         ? net.listed.map((k) => ({ cursor: k, node: { id: k, block: null, tags: [{ name: "Seq", value: String(net.copies[k]?.seq ?? 9) }, { name: "Unix-Time", value: String(Math.floor(Date.now() / 1000)) }] } }))
         : files.map((n) => ({ cursor: n.id, node: n }));
@@ -177,6 +179,49 @@ describe("reading and saving", () => {
     const gleam = fakeGleam();
     await expect(saveIndex({ owner: OWNER, ops: [add("a", "A")], known: null, gleam, post: async () => {} })).rejects.toThrow();
     expect(gleam.signDataItem).not.toHaveBeenCalled();
+  });
+});
+
+describe("two devices saving at once", () => {
+  const load = () => useDrive.getState().load(OWNER);
+  beforeEach(() => {
+    const kept = new Map();
+    vi.stubGlobal("localStorage", { getItem: (k) => kept.get(k) ?? null, setItem: (k, v) => kept.set(k, v) });
+    useDrive.getState().reset();
+  });
+  const saveMine = async () => {
+    const net = arweave();
+    await load();
+    useDrive.getState().act(add("a", "Mine"));
+    expect(await useDrive.getState().save(fakeGleam())).toBe(true);
+    return net;
+  };
+  const theirs = (over) => saved({ seq: 1, savedAt: Date.now() / 1000 + 60, folders: [{ id: "t", name: "Theirs", parent: "" }], ...over });
+  it("puts changes back when a save that never saw them wins", async () => {
+    const net = await saveMine();
+    net.copies[id("t")] = theirs();
+    net.listed = [id("t")];
+    await useDrive.getState().refresh();
+    const s = useDrive.getState();
+    expect(s.base.id).toBe(id("t"));
+    expect(s).toMatchObject({ recovered: true, sent: null });
+    expect(applyAll(s.base.index, s.ops).folders.map((f) => f.name)).toEqual(["Theirs", "Mine"]);
+  });
+  it("leaves them alone when the winner was built on them", async () => {
+    const net = await saveMine();
+    const { base } = useDrive.getState();
+    net.copies[id("m")] = theirs({ seq: 2, prev: base.id });
+    net.copies[id("t")] = theirs({ seq: 3, prev: id("m") });
+    net.listed = [id("t")];
+    await useDrive.getState().refresh();
+    expect(useDrive.getState()).toMatchObject({ ops: [], recovered: false, sent: null });
+    expect(await builtOn({ id: id("t"), index: net.copies[id("t")] }, { id: id("zz"[0]), seq: 1 })).toBe(false);
+  });
+  it("throws away a save signed by another wallet", async () => {
+    arweave();
+    const post = vi.fn();
+    await expect(saveIndex({ owner: id("w"), ops: [add("a", "A")], known: null, gleam: fakeGleam(), post })).rejects.toThrow(/different wallet/);
+    expect(post).not.toHaveBeenCalled();
   });
 });
 

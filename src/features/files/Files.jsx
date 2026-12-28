@@ -9,7 +9,7 @@ import { useUpload } from "../upload/store.js";
 import { useWallet } from "../upload/wallet.js";
 import { fileKind, formatFull } from "../uploads/logic.js";
 import Modal from "./Modal.jsx";
-import UploadSheet from "./UploadSheet.jsx";
+import UploadSheet, { dropSettled } from "./UploadSheet.jsx";
 import {
   EMPTY, NAME_MAX, ROOT, applyAll, autoView, changes, children, cover, filesIn, filesUnder, folderName, isPhoto, nameProblem, newFolderId,
   parseHash, place, plural, search, shortDate, showsPhoto, summary, trail, tree,
@@ -265,8 +265,11 @@ function Drive({ address }) {
 
   useEffect(() => setSlot(document.querySelector("[data-search-slot]")), []);
   useEffect(() => {
-    if (useDrive.getState().address !== address) useDrive.getState().load(address);
+    if (useDrive.getState().address === address) return;
+    dropSettled();
+    useDrive.getState().load(address);
   }, [address]);
+  const uploading = useUpload((u) => u.rows.some((r) => ["signing", "waiting", "uploading", "unconfirmed"].includes(r.status)));
 
   const base = s.base?.index ?? EMPTY;
   const items = useMemo(() => allFiles(s), [s.listed, s.recent]);
@@ -296,15 +299,15 @@ function Drive({ address }) {
   const busy = s.saving;
 
   const clear = () => { setSel([]); setPicking(false); };
-  useEffect(() => { clear(); setViewing(null); setFlash(""); }, [at.folder, at.hidden, q === ""]);
+  useEffect(() => { clear(); setViewing(null); setFlash(""); setDialog((d) => (["upload", "review"].includes(d?.t) ? d : null)); }, [at.folder, at.hidden, q]);
   useEffect(() => { if (at.folder || at.hidden) setQuery(""); }, [at.folder, at.hidden]);
 
   useEffect(() => {
-    if (!unsaved.length && !busy) return;
+    if (!unsaved.length && !busy && !uploading) return;
     const warn = (e) => e.preventDefault();
     addEventListener("beforeunload", warn);
     return () => removeEventListener("beforeunload", warn);
-  }, [unsaved.length > 0, busy]);
+  }, [unsaved.length > 0, busy, uploading]);
 
   useEffect(() => {
     const tick = () => { if (!document.hidden) useDrive.getState().refresh(); };
@@ -353,7 +356,7 @@ function Drive({ address }) {
         if (!hasFiles(e)) return;
         e.preventDefault();
         useUpload.getState().addFiles(e.dataTransfer.files);
-        setDialog({ t: "upload" });
+        setDialog({ t: "upload", folder: target });
       }}
     >
       {slot && createPortal(
@@ -385,11 +388,12 @@ function Drive({ address }) {
             </div>
           )}
           {mode === "folder" && <button type="button" onClick={() => setDialog({ t: "new" })} disabled={locked}>New folder</button>}
-          {mode === "folder" && <button type="button" className="btn-primary" onClick={() => setDialog({ t: "upload" })}>Upload</button>}
+          {mode === "folder" && <button type="button" className="btn-primary" onClick={() => setDialog({ t: "upload", folder: target })}>Upload</button>}
         </div>
       </div>
 
       {s.folderError && <p className="notice" role="alert"><strong>Your folders didn't load, so files may look unsorted.</strong> {s.folderError} <button type="button" className="link" onClick={s.retry}>Try again</button></p>}
+      {s.recovered && unsaved.length > 0 && <p className="notice" role="status"><strong>Another device saved at the same time.</strong> Your last changes are back in the list. Save again to keep them.</p>}
       {s.error && <p className="notice" role="alert"><strong>Some files didn't load.</strong> {s.error} <button type="button" className="link" onClick={s.retry}>Try again</button></p>}
 
       {loading ? <ul className="folders" aria-hidden="true">{[1, 2, 3, 4].map((n) => <li key={n}><span className="ghost" /></li>)}</ul> : (
@@ -498,11 +502,11 @@ function Drive({ address }) {
       {dialog?.t === "review" && <ReviewDialog rows={unsaved} saving={busy} error={s.saveError} onSave={save} onClose={() => setDialog(null)} />}
       {dialog?.t === "upload" && (
         <UploadSheet
-          folder={target}
-          name={folderName(draft, target)}
+          folder={dialog.folder}
+          name={folderName(draft, dialog.folder)}
           address={address}
           onUploaded={uploaded}
-          onClose={(n) => { setDialog(null); if (n) setFlash(`${plural(n, "file")} uploaded to ${folderName(draft, target)}.`); }}
+          onClose={(n) => { setDialog(null); if (n) setFlash(`${plural(n, "file")} uploaded to ${folderName(draft, dialog.folder)}.`); }}
         />
       )}
     </div>
