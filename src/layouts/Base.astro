@@ -3,7 +3,7 @@
 // after <meta charset> with a hash of every inline script on the page.
 import "../styles/global.css";
 import { OG_IMAGE_ID } from "../lib/site.js";
-// `search` swaps the page switch for a slot that the page's island fills with its search box.
+// `search` adds a slot that the page's island fills with its search box.
 const { title, description, search = false } = Astro.props;
 // arweave.net answers /<id> with a 302 to the id's sandbox host; crawlers get
 // the image in one request from the sandbox URL.
@@ -18,10 +18,6 @@ const sandbox = (id) => {
   return `https://${out}.arweave.net/${id}`;
 };
 const og = OG_IMAGE_ID ? sandbox(OG_IMAGE_ID) : null;
-// The switch segment for this page, shown as plain text rather than a link; the 404 page has none.
-// Pages build flat (build.format "file"), so the path may end in .html.
-const page = Astro.url.pathname.replace(/(\.html|\/)+$/, "").replace(/\/index$/, "");
-const here = page === "" ? "upload" : page.endsWith("/files") ? "files" : "";
 ---
 <!DOCTYPE html>
 <html lang="en">
@@ -77,18 +73,12 @@ const here = page === "" ? "upload" : page.endsWith("/files") ? "files" : "";
 <body>
 <header class="site">
   <div class="wrap">
-    <a class="brand" href={here === "files" ? "files" : "./"}>
+    <a class="brand" href="./">
       <svg class="mark" viewBox="12 7.5 40 47.5" width="24" height="28" aria-hidden="true"><path d="M32 38 V14 M19 26 L32 13 L45 26" fill="none" stroke="#7c3aed" stroke-width="9.5" stroke-linecap="round" stroke-linejoin="round"/><clipPath id="mark-tray"><rect x="12" y="46" width="40" height="9" rx="3"/></clipPath><g clip-path="url(#mark-tray)"><rect x="12" y="46" width="8" height="9" fill="#e11d48"/><rect x="20" y="46" width="8" height="9" fill="#7c3aed"/><rect x="28" y="46" width="8" height="9" fill="#0284c7"/><rect x="36" y="46" width="8" height="9" fill="#facc15"/><rect x="44" y="46" width="8" height="9" fill="#16a34a"/></g></svg>
       <span>Gleam Files</span>
     </a>
     {search && <div class="search-slot" data-search-slot></div>}
     <nav aria-label="Main">
-      {!search && (
-        <div class="switch" data-connected-only hidden>
-          {here === "files" ? <span class="seg" aria-current="page">Files</span> : <a class="seg" href="files">Files</a>}
-          {here === "upload" ? <span class="seg" aria-current="page">Upload</span> : <a class="seg" href="./#upload">Upload</a>}
-        </div>
-      )}
       <button type="button" class="connect" data-connect>Connect Gleam</button>
     </nav>
   </div>
