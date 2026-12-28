@@ -1,0 +1,7 @@
+{
+  "task": "FILES-UI",
+  "note": "FILES-UI shipped a second, simpler upload dialog beside the full uploader; the user saw it on localhost and asked for one uploader and aggressive simplification. The approved prototype had an upload sheet; planning never asked whether the existing uploader should be reused.",
+  "logged_at": "2026-12-28T23:09:13.565Z",
+  "resolved_at": null,
+  "resolved_reason": null
+}
