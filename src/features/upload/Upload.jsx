@@ -291,7 +291,7 @@ export default function Upload({ folder = "", onDone }) {
         <div className="totals">
           <div>
             <strong>{totalsText(ready)}</strong>
-            <div>Uploaded files are public and can't be deleted.{paidReady.length > 0 && " Gleam will ask twice: to sign, then to pay."}</div>
+            <div>Uploaded files are public and can never be deleted.{paidReady.length > 0 && " Gleam will ask twice: to sign, then to pay."}</div>
           </div>
           <div className="actions">
           <button type="button" className="btn-ghost" aria-expanded={showAdv} aria-controls="advanced" onClick={() => setShowAdv(!showAdv)}>
