@@ -23,7 +23,7 @@ names, or at the top level. The copy is gzip-compressed (Content-Type
 application/gzip) once it passes 95 KB. To change the index, read the newest
 copy first and keep the fields you don't know.
 
-Using the uploader (`./#upload`): drop files (or choose them), edit each title (it defaults
+Using the uploader (the landing page, or Upload inside a folder in Files): drop files (or choose them), edit each title (it defaults
 to a readable form of the file name), and open Advanced to add a license (CC,
 UDL with its terms, or all rights reserved) and custom tags for the whole batch.
 Every file is tagged Content-Type, App-Name "Gleam Files", App-Version, Type

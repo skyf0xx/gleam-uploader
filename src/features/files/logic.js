@@ -174,6 +174,12 @@ export function filesUnder(files, index, folder) {
   return files.filter((f) => !f.hidden && ids.has(f.folder)).sort(newestFirst);
 }
 
+// An uploaded row as a listed file, shown until arweave.net lists the real one.
+export const uploadedFile = (r, preview = null) => ({
+  id: r.id, title: r.title, fileName: r.name, label: r.title || r.name, type: r.type.toLowerCase(), size: r.size, folder: r.folder ?? ROOT,
+  time: Math.floor(Date.now() / 1000), pending: true, bundle: r.bundle ?? null, preview,
+});
+
 // Up to three photos for a folder's tile. Light ones go first, so a cover rarely downloads a full-size photo.
 export function cover(files) {
   const light = (f) => (f.size <= 1_000_000 ? 0 : 1);
@@ -203,8 +209,10 @@ export function shortDate(seconds, now = Date.now()) {
   return d.toLocaleDateString(undefined, { day: "numeric", month: "short", year });
 }
 
-// The page's place, held in the URL's hash so Back works: #f=<folder id>, #hidden, or none for the top.
+// The page's place, held in the URL's hash so Back works: #f=<folder id>, #upload or #upload=<folder id>, #hidden, or none.
 export function parseHash(hash = "") {
   if (hash === "#hidden") return { hidden: true, folder: ROOT };
+  const up = /^#upload(?:=([a-z0-9]{1,32}))?$/.exec(hash);
+  if (up) return { hidden: false, folder: up[1] ?? ROOT, upload: true };
   return { hidden: false, folder: /^#f=([a-z0-9]{1,32})$/.exec(hash)?.[1] ?? ROOT };
 }

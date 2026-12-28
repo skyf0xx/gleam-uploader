@@ -74,6 +74,8 @@ describe("what the page shows", () => {
   it("reads the place from the hash and sums up a folder", () => {
     expect(parseHash("#f=ab12")).toEqual({ hidden: false, folder: "ab12" });
     expect(parseHash("#hidden").hidden).toBe(true);
+    expect(parseHash("#upload")).toMatchObject({ upload: true, folder: ROOT });
+    expect(parseHash("#upload=ab12")).toMatchObject({ upload: true, folder: "ab12" });
     expect(parseHash("#f=<b>").folder).toBe(ROOT);
     expect(summary(1, [item("1"), item("2", { type: "text/plain" })])).toBe("1 folder, 1 photo, 1 other file");
     expect(summary(0, [])).toBe("Empty");
