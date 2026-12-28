@@ -77,7 +77,9 @@ describe("what the page shows", () => {
     expect(parseHash("#upload")).toMatchObject({ upload: true, folder: ROOT });
     expect(parseHash("#upload=ab12")).toMatchObject({ upload: true, folder: "ab12" });
     expect(parseHash("#f=<b>").folder).toBe(ROOT);
-    expect(summary(1, [item("1"), item("2", { type: "text/plain" })])).toBe("1 folder, 1 photo, 1 other file");
+    expect(summary(1, [item("1"), item("2", { type: "text/plain" })])).toBe("1 folder, 1 photo and 1 other file");
+    expect(summary(0, [item("1"), item("2", { type: "text/plain" })])).toBe("1 photo and 1 other file");
+    expect(summary(2, [])).toBe("2 folders");
     expect(summary(0, [])).toBe("Empty");
   });
 });

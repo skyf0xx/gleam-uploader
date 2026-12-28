@@ -199,7 +199,9 @@ export const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many
 export function summary(folders, files) {
   const photos = files.filter(isPhoto).length;
   const rest = files.length - photos;
-  return [folders && plural(folders, "folder"), photos && plural(photos, "photo"), rest && plural(rest, photos ? "other file" : "file")].filter(Boolean).join(", ") || "Empty";
+  const parts = [folders && plural(folders, "folder"), photos && plural(photos, "photo"), rest && plural(rest, photos ? "other file" : "file")].filter(Boolean);
+  const last = parts.pop();
+  return parts.length ? `${parts.join(", ")} and ${last}` : last ?? "Empty";
 }
 
 export function shortDate(seconds, now = Date.now()) {
