@@ -3,7 +3,8 @@
 // after <meta charset> with a hash of every inline script on the page.
 import "../styles/global.css";
 import { OG_IMAGE_ID } from "../lib/site.js";
-const { title, description } = Astro.props;
+// `search` swaps the page switch for a slot that the page's island fills with its search box.
+const { title, description, search = false } = Astro.props;
 // arweave.net answers /<id> with a 302 to the id's sandbox host; crawlers get
 // the image in one request from the sandbox URL.
 const sandbox = (id) => {
@@ -20,7 +21,7 @@ const og = OG_IMAGE_ID ? sandbox(OG_IMAGE_ID) : null;
 // The switch segment for this page, shown as plain text rather than a link; the 404 page has none.
 // Pages build flat (build.format "file"), so the path may end in .html.
 const page = Astro.url.pathname.replace(/(\.html|\/)+$/, "").replace(/\/index$/, "");
-const here = page === "" ? "upload" : page.endsWith("/uploads") ? "uploads" : "";
+const here = page === "" ? "upload" : page.endsWith("/files") ? "files" : "";
 ---
 <!DOCTYPE html>
 <html lang="en">
@@ -59,32 +60,35 @@ const here = page === "" ? "upload" : page.endsWith("/uploads") ? "uploads" : ""
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="theme-color" content="#e0f2fe">
 <meta property="og:type" content="website">
-<meta property="og:site_name" content="Gleam Uploader">
+<meta property="og:site_name" content="Gleam Files">
 <meta property="og:title" content={title}>
 <meta property="og:description" content={description}>
 {og && <meta property="og:image" content={og}>}
 {og && <meta property="og:image:width" content="1200">}
 {og && <meta property="og:image:height" content="630">}
-{og && <meta property="og:image:alt" content="Gleam Uploader: an upload arrow above the line Preserve your files forever.">}
+{og && <meta property="og:image:alt" content="Gleam Files: an upload arrow above the line Preserve your files forever.">}
 <meta name="twitter:card" content={og ? "summary_large_image" : "summary"}>
 <meta name="twitter:title" content={title}>
 <meta name="twitter:description" content={description}>
 {og && <meta name="twitter:image" content={og}>}
-{og && <meta name="twitter:image:alt" content="Gleam Uploader: an upload arrow above the line Preserve your files forever.">}
+{og && <meta name="twitter:image:alt" content="Gleam Files: an upload arrow above the line Preserve your files forever.">}
 <link rel="alternate" type="text/plain" href="llms.txt" title="llms.txt">
 </head>
 <body>
 <header class="site">
   <div class="wrap">
-    <a class="brand" href="./">
+    <a class="brand" href={here === "files" ? "files" : "./"}>
       <svg class="mark" viewBox="12 7.5 40 47.5" width="24" height="28" aria-hidden="true"><path d="M32 38 V14 M19 26 L32 13 L45 26" fill="none" stroke="#7c3aed" stroke-width="9.5" stroke-linecap="round" stroke-linejoin="round"/><clipPath id="mark-tray"><rect x="12" y="46" width="40" height="9" rx="3"/></clipPath><g clip-path="url(#mark-tray)"><rect x="12" y="46" width="8" height="9" fill="#e11d48"/><rect x="20" y="46" width="8" height="9" fill="#7c3aed"/><rect x="28" y="46" width="8" height="9" fill="#0284c7"/><rect x="36" y="46" width="8" height="9" fill="#facc15"/><rect x="44" y="46" width="8" height="9" fill="#16a34a"/></g></svg>
-      <span>Gleam Uploader</span>
+      <span>Gleam Files</span>
     </a>
+    {search && <div class="search-slot" data-search-slot></div>}
     <nav aria-label="Main">
-      <div class="switch" data-uploads-link hidden>
-        {here === "upload" ? <span class="seg" aria-current="page">Upload</span> : <a class="seg" href="./">Upload</a>}
-        {here === "uploads" ? <span class="seg" aria-current="page">My uploads</span> : <a class="seg" href="uploads">My uploads</a>}
-      </div>
+      {!search && (
+        <div class="switch" data-connected-only hidden>
+          {here === "files" ? <span class="seg" aria-current="page">Files</span> : <a class="seg" href="files">Files</a>}
+          {here === "upload" ? <span class="seg" aria-current="page">Upload</span> : <a class="seg" href="./#upload">Upload</a>}
+        </div>
+      )}
       <button type="button" class="connect" data-connect>Connect Gleam</button>
     </nav>
   </div>
