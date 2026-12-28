@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import Arweave from "arweave";
 import { ArweaveSigner, createData, unbundleData } from "@dha-team/arbundles";
 import {
-  FREE_LIMIT, UNCONFIRMED, approvalText, tagRowError, buildTags, cleanCustomTags, contentType, endsWith, itemOwner, keyAddress, formatAr, formatSize, gleamInstallUrl, goesToFiles, isFree,
+  FREE_LIMIT, UNCONFIRMED, tagRowError, buildTags, cleanCustomTags, contentType, endsWith, itemOwner, keyAddress, formatAr, formatSize, gleamInstallUrl, goesToFiles, isFree,
   IMPLIED, LICENSES, UDL, bundleBytes, isRejection, itemId, niceTitle, paidTotal, partitionFiles, planTags, priceLabel, rowHeight, shortAddress, tagProblem, totalsText,
 } from "./logic.js";
 import * as net from "./net.js";
@@ -464,22 +464,6 @@ describe("defaults", () => {
   });
 });
 
-describe("review and tag-row wording", () => {
-  const f = { free: true };
-  const p = { free: false };
-  it("says how many Gleam requests to expect", () => {
-    expect(approvalText([f, f])).toEqual({ heading: "Gleam will ask you to approve 1 request:", steps: ["Sign your files."] });
-    expect(approvalText([p])).toEqual({ heading: "Gleam will ask you to approve 2 requests:", steps: ["Sign your files.", "Pay for the paid upload."] });
-    expect(approvalText([f, f, p, p])).toEqual({ heading: "Gleam will ask you to approve 2 requests:", steps: ["Sign your files.", "Pay for the paid uploads."] });
-  });
-  it("ties each tag-row problem to its input", () => {
-    expect(tagRowError({ name: "", value: "" })).toBeNull();
-    expect(tagRowError({ name: "A", value: "" })).toEqual({ field: "value", message: "Add a value" });
-    expect(tagRowError({ name: "", value: "v" })).toEqual({ field: "name", message: "Add a name" });
-    expect(tagRowError({ name: "Title", value: "v" })).toEqual({ field: "name", message: "Set automatically" });
-    expect(tagRowError({ name: "A", value: "v" })).toBeNull();
-  });
-});
 
 describe("goesToFiles", () => {
   it("sends a connected wallet to its files unless files are waiting here", () => {

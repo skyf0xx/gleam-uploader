@@ -70,20 +70,6 @@ body:has([data-feature="upload"]) { overflow-x: clip; }
 [data-feature="upload"] .field input[aria-invalid="true"]::placeholder { color: var(--red); opacity: 1; }
 [data-feature="upload"] .field input[aria-invalid="true"]:not(:placeholder-shown) { padding-right: 9rem; }
 [data-feature="upload"] .field-err { position: absolute; right: 0.8rem; top: 50%; transform: translateY(-50%); color: var(--red); font-size: 0.85rem; font-weight: 700; pointer-events: none; }
-[data-feature="upload"] .confirm { margin: 0 calc(50% - 50vw); padding: 1.5rem max(1.25rem, calc(50vw - var(--wrap) / 2 + 1.25rem)); background: var(--ink); color: var(--paper); }
-[data-feature="upload"] .confirm h3 { margin: 0 0 0.5rem; font-family: var(--mono); font-size: 0.8rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; opacity: 0.7; }
-[data-feature="upload"] .confirm h3:focus { outline: none; }
-[data-feature="upload"] .confirm-top, [data-feature="upload"] .confirm-bottom { display: flex; justify-content: space-between; align-items: flex-end; gap: 1.5rem 2rem; flex-wrap: wrap; }
-[data-feature="upload"] .confirm-lead { display: flex; align-items: center; gap: 0.6rem; margin: 0; font-size: 1.3rem; font-weight: 800; }
-[data-feature="upload"] .confirm-lead::before { content: ""; flex: none; width: 0.7rem; height: 0.7rem; border-radius: 50%; background: var(--yellow); }
-[data-feature="upload"] .confirm-total { display: grid; justify-items: end; gap: 0.15rem; text-align: right; }
-[data-feature="upload"] .confirm-total span { font-family: var(--mono); font-size: 0.8rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; opacity: 0.7; }
-[data-feature="upload"] .confirm-total strong { font-family: var(--mono); font-size: 2rem; font-weight: 800; line-height: 1.1; }
-[data-feature="upload"] .confirm-bottom { margin-top: 1.25rem; padding-top: 1.25rem; border-top: 1px solid rgba(255, 255, 255, 0.25); }
-[data-feature="upload"] .approvals { opacity: 0.85; }
-[data-feature="upload"] .approvals p { margin: 0 0 0.3rem; }
-[data-feature="upload"] .approvals ol { margin: 0; padding-left: 1.25rem; }
-[data-feature="upload"] .review-actions { justify-content: flex-end; flex-wrap: nowrap; }
 [data-feature="upload"] .check { display: flex; gap: 0.6rem; align-items: center; min-height: 44px; }
 [data-feature="upload"] .check input { width: 22px; height: 22px; min-height: 0; }
 /* Kept after the base rules above, which have the same specificity. */
@@ -95,10 +81,6 @@ body:has([data-feature="upload"]) { overflow-x: clip; }
   [data-feature="upload"] .bands { margin-top: 1.25rem; }
   [data-feature="upload"] .totals .actions > * { flex: 1 1 auto; justify-content: center; }
   [data-feature="upload"] .totals .btn-dark { border-color: var(--paper); }
-  [data-feature="upload"] .confirm-top, [data-feature="upload"] .confirm-bottom { flex-direction: column; align-items: stretch; }
-  [data-feature="upload"] .confirm-total { justify-items: start; text-align: left; }
-  [data-feature="upload"] .review-actions > .btn-ghost { flex: 0 0 auto; }
-  [data-feature="upload"] .review-actions > .btn-primary { flex: 1 1 auto; }
 }
 /* Phones: each row stacks as file name, title, then size and price, with the remove button at the top right. */
 @media (max-width: 600px) {

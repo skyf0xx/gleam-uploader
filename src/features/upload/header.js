@@ -1,5 +1,4 @@
-// The header belongs to the layout. The page's island connects its Gleam button, and shows the
-// links marked [data-connected-only] while a wallet is connected.
+// The header belongs to the layout. The page's island connects its Gleam button.
 import { useEffect } from "react";
 import { shortAddress } from "./logic.js";
 import { useWallet } from "./wallet.js";
@@ -21,7 +20,6 @@ export function useHeader({ onRestored, canDisconnect = () => true } = {}) {
       btn.title = on ? "Disconnect" : "";
       if (on) btn.setAttribute("aria-label", `Disconnect ${s.address}`);
       else btn.removeAttribute("aria-label");
-      document.querySelectorAll("[data-connected-only]").forEach((el) => { el.hidden = !on; });
     };
     const restore = () => useWallet.getState().restore();
     const onFocus = () => { if (canDisconnect()) useWallet.getState().refresh(); };

@@ -2,7 +2,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { useMounted } from "../../lib/mounted.js";
-import { IMPLIED, LICENSES, UDL, UDL_COMMERCIAL, UDL_DERIVATION, UNCONFIRMED, approvalText, niceTitle, tagRowError, formatAr, formatSize, gleamInstallUrl, hasId, paidTotal, planTags, priceLabel, rowHeight } from "./logic.js";
+import { IMPLIED, LICENSES, UDL, UDL_COMMERCIAL, UDL_DERIVATION, UNCONFIRMED, niceTitle, tagRowError, formatAr, formatSize, gleamInstallUrl, hasId, paidTotal, planTags, priceLabel, rowHeight, totalsText } from "./logic.js";
 import { fetchBalance } from "./net.js";
 import { sendBatch } from "./send.js";
 import { useUpload } from "./store.js";
@@ -61,20 +61,18 @@ export default function Upload({ folder = "", onDone }) {
   const [editing, setEditing] = useState("");
   const [showAdv, setShowAdv] = useState(false);
   const [added, setAdded] = useState("");
-  const [reviewing, setReviewing] = useState(false);
   const [running, setRunning] = useState(false);
   const [msg, setMsg] = useState("");
   const [balance, setBalance] = useState({ state: "idle" });
   const [installUrl, setInstallUrl] = useState("https://gleamwallet.app/download");
   const input = useRef(null);
-  const reviewHead = useRef(null);
+  const starting = useRef(false);
 
   const ready = rows.filter((r) => r.status === "ready");
   const active = rows.some((r) => ACTIVE.includes(r.status));
   const settled = rows.length > 0 && !ready.length && !active;
   const paidReady = ready.filter((r) => !r.free);
   const total = paidTotal(ready);
-  const approval = approvalText(ready);
   const plan = useMemo(() => planTags(ready, { license, udl, customRows, folder }), [ready, license, udl, customRows, folder]);
   const connected = wallet.status === "connected";
 
@@ -93,10 +91,6 @@ export default function Upload({ folder = "", onDone }) {
     );
     return () => void (live = false);
   }, [needsBalance, wallet.address]);
-
-  useEffect(() => {
-    if (reviewing) reviewHead.current?.focus();
-  }, [reviewing]);
 
   const insufficient = balance.state === "ok" && total.state === "ok" && balance.winston < total.winston;
 
@@ -125,22 +119,24 @@ export default function Upload({ folder = "", onDone }) {
     if (e.dataTransfer?.files?.length) onFiles(e.dataTransfer.files);
   };
 
+  // Connecting doesn't upload: the next press does.
   const start = async () => {
-    if (!connected) {
-      const a = await useWallet.getState().connect();
-      if (a) setReviewing(true);
-      return;
+    if (!connected) return useWallet.getState().connect();
+    if (starting.current) return;
+    starting.current = true;
+    try {
+      await useWallet.getState().refresh();
+      await send();
+    } finally {
+      starting.current = false;
     }
-    await useWallet.getState().refresh();
-    setReviewing(true);
   };
 
-  const confirm = async () => {
+  const send = async () => {
     const gleam = globalThis.gleam;
     const batch = useUpload.getState().rows.filter((r) => r.status === "ready");
     const { license: lic, udl: terms, customRows: custom } = useUpload.getState();
     const fresh = planTags(batch, { license: lic, udl: terms, customRows: custom, folder });
-    setReviewing(false);
     if (!gleam || fresh.problem) return setMsg(fresh.problem ?? "Gleam isn't available.");
     setRunning(true);
     const owner = useWallet.getState().address;
@@ -163,7 +159,7 @@ export default function Upload({ folder = "", onDone }) {
   };
 
   const everything = mounted ? rows : [];
-  const showDrop = !running && !active && !reviewing && !settled;
+  const showDrop = !running && !active && !settled;
 
   return (
     <div className="uploader">
@@ -224,7 +220,7 @@ export default function Upload({ folder = "", onDone }) {
         </ul>
       )}
 
-      {mounted && showAdv && ready.length > 0 && !reviewing && !running && (
+      {mounted && showAdv && ready.length > 0 && !running && (
         <div className="advanced" id="advanced">
           <p className="muted">Tags are public, permanent and applied to all files in this batch.</p>
           <label>
@@ -291,53 +287,29 @@ export default function Upload({ folder = "", onDone }) {
         </div>
       )}
 
-      {mounted && ready.length > 0 && !reviewing && !running && (
+      {mounted && ready.length > 0 && !running && (
         <div className="totals">
           <div>
-            <div>Uploaded files can't be deleted.</div>
+            <strong>{totalsText(ready)}</strong>
+            <div>Uploaded files are public and can't be deleted.{paidReady.length > 0 && " Gleam will ask twice: to sign, then to pay."}</div>
           </div>
           <div className="actions">
           <button type="button" className="btn-ghost" aria-expanded={showAdv} aria-controls="advanced" onClick={() => setShowAdv(!showAdv)}>
             {showAdv ? "Hide advanced" : "Advanced"}
             <svg className="chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M6 15l6-6 6 6" /></svg>
           </button>
-          <button type="button" className="btn-primary" onClick={start} disabled={!!blocked || wallet.status === "connecting"} aria-describedby={blocked && blocked !== "tags" ? "block-why" : undefined}>
-            {connected ? "Review and sign" : wallet.status === "connecting" ? "Connecting…" : "Connect Gleam to sign"}
+          <button type="button" className="btn-primary" onClick={start} disabled={!!blocked || wallet.status === "connecting" || (connected && balance.state === "loading")} aria-describedby={blocked && blocked !== "tags" ? "block-why" : undefined}>
+            {connected ? "Upload" : wallet.status === "connecting" ? "Connecting…" : "Connect Gleam to upload"}
           </button>
           </div>
         </div>
       )}
-      {mounted && blocked && blocked !== "tags" && !reviewing && <p className="status bad" id="block-why">{blocked}{total.state === "error" && <> <button type="button" className="link" onClick={retryPrices}>Retry prices</button></>}</p>}
+      {mounted && blocked && blocked !== "tags" && <p className="status bad" id="block-why">{blocked}{total.state === "error" && <> <button type="button" className="link" onClick={retryPrices}>Retry prices</button></>}</p>}
 
       {mounted && (wallet.status === "missing" || wallet.status === "error") && (
         <p className="status bad">
           {wallet.error} {wallet.status === "missing" && <a href={installUrl}>Get Gleam</a>}
         </p>
-      )}
-
-      {mounted && reviewing && (
-        <section className="confirm" aria-labelledby="review-h">
-          <div className="confirm-top">
-            <div>
-              <h3 id="review-h" tabIndex={-1} ref={reviewHead}>Review before signing</h3>
-              <p className="confirm-lead">Uploads are public and permanent.</p>
-            </div>
-            <div className="confirm-total">
-              <span>Total</span>
-              <strong>{total.state === "ok" ? formatAr(total.winston) : total.state === "none" ? "Free" : total.state === "error" ? "Price unavailable" : "…"}</strong>
-            </div>
-          </div>
-          <div className="confirm-bottom">
-            <div className="approvals">
-              <p>{approval.heading}</p>
-              <ol>{approval.steps.map((t) => <li key={t}>{t}</li>)}</ol>
-            </div>
-            <div className="row review-actions">
-              <button type="button" className="btn-ghost" onClick={() => setReviewing(false)}>Back</button>
-              <button type="button" className="btn-primary" onClick={confirm}>Sign and upload</button>
-            </div>
-          </div>
-        </section>
       )}
 
       {mounted && settled && (
