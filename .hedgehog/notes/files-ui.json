@@ -10,6 +10,11 @@
       "kind": "decision",
       "note": "No backward compatibility with uploads tagged 'Gleam Upload': only App-Name 'Gleam Files' is listed (user's call).",
       "logged_at": "2026-12-28T23:02:25.255Z"
+    },
+    {
+      "kind": "decision",
+      "note": "Retired by the user (simplify): the My uploads page (uploads feature, removed from app.json), the Album/List switch (mostly-photo folders are albums, others lists) and the upload review step. Its intent stays complete in the graph only because Hedgehog has no command to retire it. Do not rebuild them.",
+      "logged_at": "2026-12-28T23:11:16.968Z"
     }
   ]
 }
