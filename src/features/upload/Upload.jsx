@@ -2,7 +2,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { useMounted } from "../../lib/mounted.js";
-import { IMPLIED, LICENSES, UDL, UDL_COMMERCIAL, UDL_DERIVATION, UNCONFIRMED, niceTitle, tagRowError, formatAr, formatSize, gleamInstallUrl, hasId, paidTotal, planTags, priceLabel, rowHeight, totalsText } from "./logic.js";
+import { IMPLIED, LICENSES, UDL, UDL_COMMERCIAL, UDL_DERIVATION, UNCONFIRMED, niceTitle, tagRowError, formatAr, formatSize, gleamInstallUrl, hasId, paidTotal, planTags, priceLabel, rowHeight } from "./logic.js";
 import { fetchBalance } from "./net.js";
 import { sendBatch } from "./send.js";
 import { useUpload } from "./store.js";
@@ -288,12 +288,14 @@ export default function Upload({ folder = "", onDone }) {
       )}
 
       {mounted && ready.length > 0 && !running && (
-        <div className="totals">
-          <div>
-            <strong>{totalsText(ready)}</strong>
-            <div>Uploaded files are public and can never be deleted.{paidReady.length > 0 && " Gleam will ask twice: to sign, then to pay."}</div>
-          </div>
-          <div className="actions">
+        <div className="totals summing">
+          <p className="sum-row">
+            <span>Total</span>
+            <strong>{total.state === "ok" ? formatAr(total.winston) : total.state === "none" ? "Free" : total.state === "error" ? "Unavailable" : "…"}</strong>
+          </p>
+          <div className="sum-foot">
+            <span>Uploaded files are public and can never be deleted.{paidReady.length > 0 && " Gleam will ask twice: to sign, then to pay."}</span>
+            <div className="actions">
           <button type="button" className="btn-ghost" aria-expanded={showAdv} aria-controls="advanced" onClick={() => setShowAdv(!showAdv)}>
             {showAdv ? "Hide advanced" : "Advanced"}
             <svg className="chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M6 15l6-6 6 6" /></svg>
@@ -301,6 +303,7 @@ export default function Upload({ folder = "", onDone }) {
           <button type="button" className="btn-primary" onClick={start} disabled={!!blocked || wallet.status === "connecting" || (connected && balance.state === "loading")} aria-describedby={blocked && blocked !== "tags" ? "block-why" : undefined}>
             {connected ? "Upload" : wallet.status === "connecting" ? "Connecting…" : "Connect Gleam to upload"}
           </button>
+          </div>
           </div>
         </div>
       )}

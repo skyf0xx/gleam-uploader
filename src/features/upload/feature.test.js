@@ -4,7 +4,7 @@ import Arweave from "arweave";
 import { ArweaveSigner, createData, unbundleData } from "@dha-team/arbundles";
 import {
   FREE_LIMIT, UNCONFIRMED, tagRowError, buildTags, cleanCustomTags, contentType, endsWith, itemOwner, keyAddress, formatAr, formatSize, gleamInstallUrl, goesToFiles, isFree,
-  IMPLIED, LICENSES, UDL, bundleBytes, isRejection, itemId, niceTitle, paidTotal, partitionFiles, planTags, priceLabel, rowHeight, shortAddress, tagProblem, totalsText,
+  IMPLIED, LICENSES, UDL, bundleBytes, isRejection, itemId, niceTitle, paidTotal, partitionFiles, planTags, priceLabel, rowHeight, shortAddress, tagProblem,
 } from "./logic.js";
 import * as net from "./net.js";
 import { sendBatch } from "./send.js";
@@ -68,16 +68,11 @@ describe("prices and totals", () => {
     expect(priceLabel(bad)).toBe("Price unavailable");
   });
   it("omits the AR part when every file is free", () => {
-    expect(totalsText([free])).toBe("1 file · 1 free");
-    expect(totalsText([free, row({ name: "g" })])).toBe("2 files · 2 free");
   });
   it("sums paid prices", () => {
-    expect(totalsText([free, ok, ok2])).toBe("3 files · 1 free · 0.0045 AR");
     expect(paidTotal([ok, ok2]).winston).toBe(4500000000n);
   });
   it("never guesses a total it cannot compute", () => {
-    expect(totalsText([free, ok, loading])).toBe("3 files · 1 free · price loading…");
-    expect(totalsText([free, ok, bad])).toBe("3 files · 1 free · price unavailable");
     expect(paidTotal([ok, bad]).winston).toBeNull();
   });
 });

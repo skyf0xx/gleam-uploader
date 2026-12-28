@@ -123,17 +123,6 @@ export function paidTotal(rows) {
   return { winston: paid.reduce((n, r) => n + BigInt(r.price.winston), 0n), state: "ok" };
 }
 
-export function totalsText(rows) {
-  const free = rows.filter((r) => r.free).length;
-  const parts = [`${rows.length} ${rows.length === 1 ? "file" : "files"}`, `${free} free`];
-  const t = paidTotal(rows);
-  if (t.state === "ok") parts.push(formatAr(t.winston));
-  else if (t.state === "loading") parts.push("price loading…");
-  else if (t.state === "error") parts.push("price unavailable");
-  return parts.join(" · ");
-}
-
-
 // "my_cool-file.v2.png" -> "My cool file v2": the default title for a file.
 export function niceTitle(name) {
   const words = name.replace(/\.[^./]+$/, "").replace(/[_\-.]+/g, " ").replace(/\s+/g, " ").trim();

@@ -82,6 +82,18 @@ body:has([data-feature="upload"]) { overflow-x: clip; }
   [data-feature="upload"] .totals .actions > * { flex: 1 1 auto; justify-content: center; }
   [data-feature="upload"] .totals .btn-dark { border-color: var(--paper); }
 }
+/* The total sits in the price column of the rows above: the same 9rem, then the width of a remove button. */
+[data-feature="upload"] .totals.summing { display: block; }
+[data-feature="upload"] .sum-row { display: flex; justify-content: flex-end; align-items: baseline; gap: 1rem; margin: 0; padding-right: calc(36px + 1rem); }
+[data-feature="upload"] .sum-row span { color: #d1d5db; font-weight: 700; }
+[data-feature="upload"] .totals .sum-row strong { flex: 0 0 9rem; text-align: center; white-space: nowrap; font-family: var(--mono); font-size: 1.25rem; font-variant-numeric: tabular-nums; }
+[data-feature="upload"] .sum-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.9rem 1.5rem; margin-top: 0.9rem; padding-top: 0.9rem; border-top: 1px solid rgb(255 255 255 / 0.25); }
+[data-feature="upload"] .sum-foot > span { font-size: 0.95rem; color: #d1d5db; }
+@media (max-width: 600px) {
+  [data-feature="upload"] .sum-row { justify-content: space-between; padding-right: 0; }
+  [data-feature="upload"] .totals .sum-row strong { flex: none; }
+  [data-feature="upload"] .sum-foot .actions { width: 100%; }
+}
 /* Phones: each row stacks as file name, title, then size and price, with the remove button at the top right. */
 @media (max-width: 600px) {
   [data-feature="upload"] .band { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 0.25rem 0.9rem; }
