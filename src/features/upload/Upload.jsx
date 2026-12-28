@@ -2,12 +2,12 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { useMounted } from "../../lib/mounted.js";
-import { IMPLIED, LICENSES, UDL, UDL_COMMERCIAL, UDL_DERIVATION, UNCONFIRMED, approvalText, niceTitle, tagRowError, formatAr, formatSize, gleamInstallUrl, goesToFiles, hasId, paidTotal, planTags, priceLabel, rowHeight } from "./logic.js";
-import { useHeader } from "./header.js";
+import { IMPLIED, LICENSES, UDL, UDL_COMMERCIAL, UDL_DERIVATION, UNCONFIRMED, approvalText, niceTitle, tagRowError, formatAr, formatSize, gleamInstallUrl, hasId, paidTotal, planTags, priceLabel, rowHeight } from "./logic.js";
 import { fetchBalance } from "./net.js";
 import { sendBatch } from "./send.js";
 import { useUpload } from "./store.js";
 import { useWallet } from "./wallet.js";
+import "./upload.css";
 
 const ACTIVE = ["waiting", "signing", "uploading"];
 const LABELS = { waiting: "Waiting", signing: "Signing in Gleam" };
@@ -50,10 +50,13 @@ function TitleEdit({ row, editing, setEditing, setTitle }) {
   );
 }
 
-export default function Upload() {
+// `folder` is where the files start. `onDone` replaces the link to Files where the uploader is already inside it.
+export default function Upload({ folder = "", onDone }) {
   const mounted = useMounted();
-  const { rows, license, udl, customRows, notice, addFiles, remove, setTitle, setLicense, setUdl, addTag, setTag, removeTag, patch, checkRow, retryPrices, reset } = useUpload();
+  const { rows: every, license, udl, customRows, notice, addFiles, remove, setTitle, setLicense, setUdl, addTag, setTag, removeTag, patch, checkRow, retryPrices, reset } = useUpload();
   const wallet = useWallet();
+  // Another wallet's unconfirmed files stay in memory but out of sight.
+  const rows = useMemo(() => every.filter((r) => !r.owner || r.owner === wallet.address), [every, wallet.address]);
   const [over, setOver] = useState(false);
   const [editing, setEditing] = useState("");
   const [showAdv, setShowAdv] = useState(false);
@@ -72,18 +75,12 @@ export default function Upload() {
   const paidReady = ready.filter((r) => !r.free);
   const total = paidTotal(ready);
   const approval = approvalText(ready);
-  const plan = useMemo(() => planTags(ready, { license, udl, customRows }), [ready, license, udl, customRows]);
+  const plan = useMemo(() => planTags(ready, { license, udl, customRows, folder }), [ready, license, udl, customRows, folder]);
   const connected = wallet.status === "connected";
 
   useEffect(() => {
     setInstallUrl(gleamInstallUrl(navigator.userAgent, location.href));
   }, []);
-
-  useHeader({ canDisconnect: () => !useUpload.getState().rows.some((r) => r.status === "signing" || r.status === "uploading") });
-
-  useEffect(() => {
-    if (goesToFiles({ connected, rows: useUpload.getState().rows, hash: location.hash })) location.replace(new URL("files", document.baseURI));
-  }, [connected]);
 
   const needsBalance = connected && paidReady.length > 0;
   useEffect(() => {
@@ -142,14 +139,16 @@ export default function Upload() {
     const gleam = globalThis.gleam;
     const batch = useUpload.getState().rows.filter((r) => r.status === "ready");
     const { license: lic, udl: terms, customRows: custom } = useUpload.getState();
-    const fresh = planTags(batch, { license: lic, udl: terms, customRows: custom });
+    const fresh = planTags(batch, { license: lic, udl: terms, customRows: custom, folder });
     setReviewing(false);
     if (!gleam || fresh.problem) return setMsg(fresh.problem ?? "Gleam isn't available.");
     setRunning(true);
+    const owner = useWallet.getState().address;
+    batch.forEach((r) => patch(r.key, { owner, folder }));
     setMsg("Approve in Gleam. Keep this page open until every file is done.");
     const bal = balance.state === "ok" ? balance.winston : null;
     try {
-      await sendBatch({ rows: batch.map((r) => ({ key: r.key, file: r.file, free: r.free, tags: fresh.tagsFor(r) })), gleam, patch, owner: useWallet.getState().address, balance: bal });
+      await sendBatch({ rows: batch.map((r) => ({ key: r.key, file: r.file, free: r.free, tags: fresh.tagsFor(r) })), gleam, patch, owner, balance: bal });
     } catch (e) {
       batch.forEach((r) => {
         const cur = useUpload.getState().rows.find((x) => x.key === r.key);
@@ -348,9 +347,9 @@ export default function Upload() {
             <div>Free files are served in about 10 seconds. Paid files confirm in about 20 minutes.</div>
           </div>
           <div className="actions">
-            {rows.some((r) => hasId(r) && r.status !== "signed") && (
-              <a className="pill-btn btn-ghost" href={`uploads#new=${rows.filter((r) => hasId(r) && r.status !== "signed").map((r) => r.id).join(",")}`}>View in My uploads</a>
-            )}
+            {rows.some((r) => r.status === "accepted") && (onDone
+              ? <button type="button" className="btn-ghost" onClick={onDone}>Back to folder</button>
+              : <a className="pill-btn btn-ghost" href="files">View in Files</a>)}
             <button type="button" className="btn-dark" onClick={() => moving(true, () => { reset(); setEditing(""); setShowAdv(false); setMsg(""); })}>Upload more</button>
           </div>
         </div>

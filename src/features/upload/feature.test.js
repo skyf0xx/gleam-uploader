@@ -482,10 +482,9 @@ describe("review and tag-row wording", () => {
 });
 
 describe("goesToFiles", () => {
-  it("sends a connected wallet to its files unless files are waiting or the uploader was asked for", () => {
-    expect(goesToFiles({ connected: true, rows: [], hash: "" })).toBe(true);
-    expect(goesToFiles({ connected: false, rows: [], hash: "" })).toBe(false);
-    expect(goesToFiles({ connected: true, rows: [{}], hash: "" })).toBe(false);
-    expect(goesToFiles({ connected: true, rows: [], hash: "#upload" })).toBe(false);
+  it("sends a connected wallet to its files unless files are waiting here", () => {
+    expect(goesToFiles({ connected: true, rows: [] })).toBe(true);
+    expect(goesToFiles({ connected: false, rows: [] })).toBe(false);
+    expect(goesToFiles({ connected: true, rows: [{}] })).toBe(false);
   });
 });
