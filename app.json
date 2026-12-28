@@ -1,6 +1,6 @@
 {
-  "name": "Gleam Uploader",
-  "description": "Put files on Arweave forever. Free up to 100 KB.",
+  "name": "Gleam Files",
+  "description": "Your files on Arweave, in folders. Free up to 100 KB.",
   "shape": "frontend",
   "credit": true,
   "features": {
@@ -12,6 +12,10 @@
     "uploads": {
       "kind": "local",
       "title": "My uploads"
+    },
+    "files": {
+      "kind": "local",
+      "title": "Files"
     }
   }
 }

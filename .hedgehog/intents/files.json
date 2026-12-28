@@ -1,0 +1,8 @@
+{
+  "id": "files",
+  "goal": "Give a connected Gleam wallet its files as a drive: folders, photo albums, move, rename, hide and upload into a folder, with no process and nothing stored outside Arweave",
+  "outcome": "A /files page listing every file the wallet uploaded, arranged by a small signed JSON index on Arweave (newest wins, each names the one before). Folder tiles with photo covers, folders that are mostly photos open as albums, list view, search, select, Move to, drag onto folders, rename, hide with a Hidden view that brings files back, a photo viewer, upload into the open folder, and changes that collect in a bar and save with one Gleam approval. Connected visitors land here; the landing page stays for everyone else",
+  "priority": 100,
+  "requirements": [],
+  "depends_on": []
+}
