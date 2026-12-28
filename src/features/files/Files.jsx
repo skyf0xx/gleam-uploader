@@ -459,7 +459,7 @@ function Drive({ address }) {
       )}
 
       {bar && (
-        <div className="bar">
+        <div className="bar" data-kind={bar}>
           <div className="wrap">
             <strong role="status">{bar === "select" ? `${sel.length} selected` : bar === "save" ? plural(unsaved.length, "unsaved change") : flash}</strong>
             {bar === "select" && (
