@@ -2,7 +2,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { useMounted } from "../../lib/mounted.js";
-import { IMPLIED, LICENSES, UDL, UDL_COMMERCIAL, UDL_DERIVATION, UNCONFIRMED, approvalText, niceTitle, tagRowError, formatAr, formatSize, gleamInstallUrl, hasId, paidTotal, planTags, priceLabel, rowHeight, shortAddress } from "./logic.js";
+import { IMPLIED, LICENSES, UDL, UDL_COMMERCIAL, UDL_DERIVATION, UNCONFIRMED, approvalText, niceTitle, tagRowError, formatAr, formatSize, gleamInstallUrl, goesToFiles, hasId, paidTotal, planTags, priceLabel, rowHeight } from "./logic.js";
+import { useHeader } from "./header.js";
 import { fetchBalance } from "./net.js";
 import { sendBatch } from "./send.js";
 import { useUpload } from "./store.js";
@@ -78,35 +79,11 @@ export default function Upload() {
     setInstallUrl(gleamInstallUrl(navigator.userAgent, location.href));
   }, []);
 
-  // The header button is rendered by the layout; the island connects it and shows the short address.
+  useHeader({ canDisconnect: () => !useUpload.getState().rows.some((r) => r.status === "signing" || r.status === "uploading") });
+
   useEffect(() => {
-    const btn = document.querySelector("[data-connect]");
-    if (!btn) return;
-    const onClick = () => {
-      const w = useWallet.getState();
-      if (w.status !== "connected") return w.connect();
-      if (!useUpload.getState().rows.some((r) => r.status === "signing" || r.status === "uploading")) w.disconnect();
-    };
-    const paint = (s) => {
-      btn.textContent = s.status === "connected" ? shortAddress(s.address) : s.status === "connecting" ? "Connecting…" : "Connect Gleam";
-      btn.title = s.status === "connected" ? "Disconnect" : "";
-      if (s.status === "connected") btn.setAttribute("aria-label", `Disconnect ${s.address}`);
-      else btn.removeAttribute("aria-label");
-      const link = document.querySelector("[data-uploads-link]");
-      if (link) link.hidden = s.status !== "connected";
-    };
-    btn.addEventListener("click", onClick);
-    const restore = () => useWallet.getState().restore();
-    restore();
-    addEventListener("gleamWalletLoaded", restore);
-    paint(useWallet.getState());
-    const off = useWallet.subscribe(paint);
-    return () => {
-      btn.removeEventListener("click", onClick);
-      removeEventListener("gleamWalletLoaded", restore);
-      off();
-    };
-  }, []);
+    if (goesToFiles({ connected, rows: useUpload.getState().rows, hash: location.hash })) location.replace(new URL("files", document.baseURI));
+  }, [connected]);
 
   const needsBalance = connected && paidReady.length > 0;
   useEffect(() => {

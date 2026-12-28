@@ -20,7 +20,7 @@ export const useWallet = create((set, get) => ({
     }
     set({ status: "connecting", error: "" });
     try {
-      await gleam.connect(PERMISSIONS, { name: "Gleam Upload" });
+      await gleam.connect(PERMISSIONS, { name: "Gleam Files" });
       const address = await gleam.getActiveAddress();
       set({ address, status: "connected", error: "" });
       return address;

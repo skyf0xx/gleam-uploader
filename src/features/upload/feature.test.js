@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import Arweave from "arweave";
 import { ArweaveSigner, createData, unbundleData } from "@dha-team/arbundles";
 import {
-  FREE_LIMIT, UNCONFIRMED, approvalText, tagRowError, buildTags, cleanCustomTags, contentType, endsWith, formatAr, formatSize, gleamInstallUrl, isFree,
+  FREE_LIMIT, UNCONFIRMED, approvalText, tagRowError, buildTags, cleanCustomTags, contentType, endsWith, formatAr, formatSize, gleamInstallUrl, goesToFiles, isFree,
   IMPLIED, LICENSES, UDL, bundleBytes, isRejection, itemId, niceTitle, paidTotal, partitionFiles, planTags, priceLabel, rowHeight, shortAddress, tagProblem, totalsText,
 } from "./logic.js";
 import * as net from "./net.js";
@@ -93,9 +93,9 @@ describe("content type", () => {
 
 describe("tags", () => {
   it("builds the automatic tags in order and skips empty ones", () => {
-    expect(buildTags({ type: "text/plain" }).map((x) => `${x.name}=${x.value}`)).toEqual(["Content-Type=text/plain", "App-Name=Gleam Upload", "App-Version=1.0.0", "Type=file"]);
+    expect(buildTags({ type: "text/plain" }).map((x) => `${x.name}=${x.value}`)).toEqual(["Content-Type=text/plain", "App-Name=Gleam Files", "App-Version=1.0.0", "Type=file"]);
     const t = buildTags({ type: "image/png", name: "hi.png", title: "  Hi ", license: "CC0-1.0", custom: [{ name: "Topic", value: "x" }], time: 1700000000 });
-    expect(t.map((x) => `${x.name}=${x.value}`)).toEqual(["Content-Type=image/png", "App-Name=Gleam Upload", "App-Version=1.0.0", "Type=file", "File-Name=hi.png", "Title=Hi", "Unix-Time=1700000000", "License=CC0-1.0", "Topic=x"]);
+    expect(t.map((x) => `${x.name}=${x.value}`)).toEqual(["Content-Type=image/png", "App-Name=Gleam Files", "App-Version=1.0.0", "Type=file", "File-Name=hi.png", "Title=Hi", "Unix-Time=1700000000", "License=CC0-1.0", "Topic=x"]);
   });
   it("states the implied terms of every fixed license", () => {
     expect(LICENSES.filter((l) => l.value && l.value !== UDL).every((l) => IMPLIED[l.value])).toBe(true);
@@ -115,6 +115,12 @@ describe("tags", () => {
     expect(cleanCustomTags([{ name: "content-type", value: "x" }]).errors[0]).toMatch(/set by the page/);
     expect(cleanCustomTags([{ name: "n".repeat(1025), value: "v" }]).errors[0]).toMatch(/over 1024/);
     expect(cleanCustomTags(Array.from({ length: 21 }, (_, i) => ({ name: `n${i}`, value: "v" }))).errors.at(-1)).toMatch(/at most 20/);
+  });
+  it("tags a file with the folder it starts in, and keeps that name from custom tags", () => {
+    expect(buildTags({ type: "a/b", folder: "abc123" }).at(-1)).toEqual({ name: "Folder", value: "abc123" });
+    const row = { name: "a.txt", type: "text/plain", title: "A" };
+    expect(planTags([row], { customRows: [], folder: "abc123" }).tagsFor(row)).toContainEqual({ name: "Folder", value: "abc123" });
+    expect(tagRowError({ name: "folder", value: "x" })).toMatchObject({ field: "name" });
   });
   it("limits one file's tags to 2 KB in total and its title to 200 characters", () => {
     const base = buildTags({ type: "text/plain" });
@@ -448,5 +454,14 @@ describe("review and tag-row wording", () => {
     expect(tagRowError({ name: "", value: "v" })).toEqual({ field: "name", message: "Add a name" });
     expect(tagRowError({ name: "Title", value: "v" })).toEqual({ field: "name", message: "Set automatically" });
     expect(tagRowError({ name: "A", value: "v" })).toBeNull();
+  });
+});
+
+describe("goesToFiles", () => {
+  it("sends a connected wallet to its files unless files are waiting or the uploader was asked for", () => {
+    expect(goesToFiles({ connected: true, rows: [], hash: "" })).toBe(true);
+    expect(goesToFiles({ connected: false, rows: [], hash: "" })).toBe(false);
+    expect(goesToFiles({ connected: true, rows: [{}], hash: "" })).toBe(false);
+    expect(goesToFiles({ connected: true, rows: [], hash: "#upload" })).toBe(false);
   });
 });

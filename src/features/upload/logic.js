@@ -3,13 +3,15 @@ import { check, maxLength, minLength, object, pipe, safeParse, string, trim } fr
 
 export const FREE_LIMIT = 100 * 1000;
 export const MAX_FILE = 256 * 1000 * 1000;
-export const APP_NAME = "Gleam Upload";
+export const APP_NAME = "Gleam Files";
+// Every App-Name a wallet's files can carry: files uploaded as "Gleam Upload" are listed too.
+export const FILE_APPS = [APP_NAME, "Gleam Upload"];
 export const APP_VERSION = "1.0.0";
 // The Universal Data License: its tag terms are Commercial-Use and Derivation; no tag means not allowed.
 export const UDL = "yRj4a5KMctX_uOmKWCFJIjmY8DeJcusVk6-HzLiM_t8";
 export const TAG_BYTES = 2048;
 export const MAX_CUSTOM_TAGS = 20;
-export const RESERVED = ["content-type", "app-name", "app-version", "type", "file-name", "title", "unix-time", "license", "commercial-use", "derivation"];
+export const RESERVED = ["content-type", "app-name", "app-version", "type", "file-name", "title", "folder", "unix-time", "license", "commercial-use", "derivation"];
 
 export const LICENSES = [
   { value: "", label: "None" },
@@ -191,8 +193,8 @@ export function cleanCustomTags(rows) {
   return { tags, errors };
 }
 
-// Tags for one file, in order: Content-Type, App-Name, Title, License, then the custom ones.
-export function buildTags({ type, name = "", title = "", license = "", udl = {}, custom = [], time }) {
+// Tags for one file. `folder` is the id of the folder it starts in; the folder index records any later move.
+export function buildTags({ type, name = "", title = "", folder = "", license = "", udl = {}, custom = [], time }) {
   const tags = [
     { name: "Content-Type", value: type },
     { name: "App-Name", value: APP_NAME },
@@ -201,6 +203,7 @@ export function buildTags({ type, name = "", title = "", license = "", udl = {},
   ];
   if (name) tags.push({ name: "File-Name", value: name });
   if (title.trim()) tags.push({ name: "Title", value: title.trim() });
+  if (folder) tags.push({ name: "Folder", value: folder });
   if (time != null) tags.push({ name: "Unix-Time", value: String(time) });
   if (license) tags.push({ name: "License", value: license });
   if (license === UDL && udl.commercial) tags.push({ name: "Commercial-Use", value: udl.commercial });
@@ -219,9 +222,9 @@ export function tagProblem(name, tags) {
 }
 
 // Tags of every row plus the first problem found, if any.
-export function planTags(rows, { license, udl = {}, customRows, time = Math.floor(Date.now() / 1000) }) {
+export function planTags(rows, { license, udl = {}, customRows, folder = "", time = Math.floor(Date.now() / 1000) }) {
   const { tags: custom, errors } = cleanCustomTags(customRows);
-  const tagsFor = (r) => buildTags({ type: r.type, name: r.name, title: r.title, license, udl, custom, time });
+  const tagsFor = (r) => buildTags({ type: r.type, name: r.name, title: r.title, folder, license, udl, custom, time });
   const problem = errors[0] ?? rows.map((r) => tagProblem(r.name, tagsFor(r))).find(Boolean) ?? null;
   return { custom, problem, tagsFor };
 }
@@ -272,6 +275,9 @@ export const endsWith = (raw, data) => {
 };
 
 export const isRejection = (e) => /reject|cancel|denied|declin|refus|closed|abort/i.test(String(e?.message ?? e));
+
+// The landing page sends a connected wallet to its files, unless files are waiting here or the visitor asked for the uploader.
+export const goesToFiles = ({ connected, rows, hash }) => connected && rows.length === 0 && hash !== "#upload";
 
 // Whether the row has an id the user can look up.
 export const hasId = (r) => ["accepted", "unconfirmed", "signed"].includes(r.status);
