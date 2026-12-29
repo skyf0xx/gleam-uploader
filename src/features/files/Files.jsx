@@ -81,7 +81,7 @@ function Crumb({ id, name, onMove }) {
   return <li><button type="button" className="plain crumb" onClick={() => open(id)} {...drop}>{name}</button></li>;
 }
 
-function FolderTile({ folder, files, onMove }) {
+function FolderTile({ folder, files, failed, onMove }) {
   const drop = useDrop((ids) => onMove(ids, folder.id));
   const pics = cover(files);
   return (
@@ -90,7 +90,7 @@ function FolderTile({ folder, files, onMove }) {
         <span className="cover" data-count={pics.length}>
           {pics.length ? pics.map((f) => <Picture key={f.id} file={f} />) : <FolderIcon size={52} stroke={1.8} />}
         </span>
-        <span className="folder-text"><strong>{folder.name}</strong><span>{files.length ? plural(files.length, "file") : "Empty"}</span></span>
+        <span className="folder-text"><strong>{folder.name}</strong>{(files.length > 0 || !failed) && <span>{files.length ? plural(files.length, "file") : "Empty"}</span>}</span>
       </button>
     </li>
   );
@@ -422,7 +422,7 @@ function Drive({ address }) {
           <>
             {subfolders.length > 0 && (
               <ul className="folders" aria-label="Folders">
-                {subfolders.map((f) => <FolderTile key={f.id} folder={f} files={filesUnder(files, draft, f.id)} onMove={move} />)}
+                {subfolders.map((f) => <FolderTile key={f.id} folder={f} files={filesUnder(files, draft, f.id)} failed={!!s.error} onMove={move} />)}
               </ul>
             )}
             {inGrid.length > 0 && (
