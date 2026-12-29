@@ -1,17 +1,16 @@
 Gleam Files keeps a Gleam wallet's files on Arweave, in folders and albums.
 Connect Gleam to open them, or drop files to upload. Files of 100 KB or less upload free through
 up.arweave.net as ANS-104 data items; larger files are packed into one ANS-104
-bundle carried by a single L1 transaction, paid in AR from the wallet. Every signature goes through `window.gleam`. The My uploads
-page (`uploads`) lists the connected wallet's past uploads, read from Arweave.
+bundle carried by a single L1 transaction, paid in AR from the wallet. Every signature goes through `window.gleam`.
 
-Files (`files`): shows every file the wallet uploaded, in folders. A folder that
+Files: with a wallet connected, the landing page shows every file the wallet uploaded, in folders. A folder that
 is mostly photos shows as an album, any other as a list. Select files to move, rename or hide them, or drag them onto a folder.
 Changes collect in a bar and are saved together with one Gleam approval, free.
 Hidden files are listed under Hidden and can be shown again. Nothing is ever
 deleted, and folder and file names are public.
 
 Sharing a folder: Share, inside an open folder, copies a link of the form
-`files#share=<address>.<folderId>` (a third part, `.<folderId>`, names a folder
+`#share=<address>.<folderId>` (a third part, `.<folderId>`, names a folder
 inside it). It opens a read-only view of that folder and the folders in it, with
 no wallet, built from the address's newest saved copy of the folder index, so
 it follows later saves. Hidden files are left out. Unsaved changes must be saved
@@ -32,7 +31,7 @@ names, or at the top level. The copy is gzip-compressed (Content-Type
 application/gzip) once it passes 95 KB. To change the index, read the newest
 copy first and keep the fields you don't know.
 
-Using the uploader (the landing page, or Upload inside a folder in Files): drop files (or choose them), edit each title (it defaults
+Using the uploader (the landing page before connecting, or Upload in Files): drop files (or choose them), edit each title (it defaults
 to a readable form of the file name), and open Advanced to add a license (CC,
 UDL with its terms, or all rights reserved) and custom tags for the whole batch.
 Every file is tagged Content-Type, App-Name "Gleam Files", App-Version, Type

@@ -1,7 +1,8 @@
 ---
+// Files lives on the landing page. This keeps older links and share links working, hash and all.
 import Base from "../layouts/Base.astro";
-import Page from "../features/files/Page.astro";
 ---
-<Base title="Files · Gleam Files" description="Your files on Arweave, in folders and albums." search>
-  <div class="page"><div class="wrap"><Page /></div></div>
+<Base title="Gleam Files" description="Your files on Arweave, in folders and albums.">
+  <script is:inline>location.replace(new URL("./" + location.hash, document.baseURI));</script>
+  <div class="wrap page"><p><a href="./">Go to Gleam Files</a></p></div>
 </Base>

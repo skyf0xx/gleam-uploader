@@ -1,5 +1,5 @@
 ---
-// The Files section: the island and its styles. The island renders the heading, which names the open folder.
+// The files section of the landing page: a connected wallet's drive, or a shared folder. A visitor sees none of it.
 import Files from "./Files.jsx";
 ---
 <section data-feature="files" aria-label="Files">
@@ -8,6 +8,7 @@ import Files from "./Files.jsx";
 </section>
 <style is:global>
   [data-feature="files"] { min-height: 60vh; }
+  .section:not(:has(.drive)):has(> .wrap > [data-feature="files"]) { display: none; }
   .files-search { border-radius: 999px; padding-inline: 1.1rem; }
   [data-feature="files"] .drive[data-bar] { padding-bottom: 6rem; }
   [data-feature="files"] ul, [data-feature="files"] ol { list-style: none; margin: 0; padding: 0; }

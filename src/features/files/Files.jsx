@@ -4,7 +4,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useMounted } from "../../lib/mounted.js";
-import { formatSize, gleamInstallUrl } from "../upload/logic.js";
+import { formatSize } from "../upload/logic.js";
 import { useHeader } from "../upload/header.js";
 import { useUpload } from "../upload/store.js";
 import { useWallet } from "../upload/wallet.js";
@@ -13,8 +13,9 @@ import Modal from "./Modal.jsx";
 import Upload from "../upload/Upload.jsx";
 import {
   EMPTY, NAME_MAX, ROOT, applyAll, autoView, changes, children, cover, filesIn, filesUnder, folderName, isPhoto, nameProblem, newFolderId,
-  needsSave, parseHash, place, plural, search, shareHash, shareLink, sharedView, shortDate, showsPhoto, summary, trail, tree, uploadedFile,
+  needsSave, place, plural, search, shareHash, shareLink, sharedView, shortDate, showsPhoto, summary, trail, tree, uploadedFile,
 } from "./logic.js";
+import { usePlace } from "./place.js";
 import { useShare } from "./share.js";
 import { allFiles, useDrive } from "./store.js";
 
@@ -22,15 +23,6 @@ const POLL_MS = 60_000;
 const DRAG = "application/x-gleam-files";
 const link = (f) => `https://arweave.net/${f.id}`;
 
-function usePlace() {
-  const [at, setAt] = useState(() => parseHash(typeof location === "undefined" ? "" : location.hash));
-  useEffect(() => {
-    const read = () => setAt(parseHash(location.hash));
-    addEventListener("hashchange", read);
-    return () => removeEventListener("hashchange", read);
-  }, []);
-  return at;
-}
 const open = (folder) => { location.hash = folder === ROOT ? "" : `f=${folder}`; };
 const openUpload = (folder) => { location.hash = folder === ROOT ? "upload" : `upload=${folder}`; };
 // Drops the upload rows that don't pass `keep`.
@@ -355,21 +347,6 @@ function Shared({ share }) {
   );
 }
 
-function Connect({ wallet }) {
-  const [url, setUrl] = useState("https://gleamwallet.app/download");
-  useEffect(() => setUrl(gleamInstallUrl(navigator.userAgent, location.href)), []);
-  const failed = wallet.status === "missing" || wallet.status === "error";
-  return (
-    <div className="empty">
-      <strong>Connect Gleam to see your files</strong>
-      <p className={failed ? "status bad" : ""}>{failed ? wallet.error : "They're read straight from Arweave. Nothing is stored here."}</p>
-      {wallet.status === "missing" ? <a className="pill-btn btn-primary" href={url}>Get Gleam</a> : (
-        <button type="button" className="btn-primary" onClick={() => useWallet.getState().connect()} disabled={wallet.status === "connecting"}>{wallet.status === "connecting" ? "Connecting…" : "Connect Gleam"}</button>
-      )}
-    </div>
-  );
-}
-
 function Drive({ address }) {
   const s = useDrive();
   const at = usePlace();
@@ -383,9 +360,13 @@ function Drive({ address }) {
   const held = useRef(null);
 
   useEffect(() => setSlot(document.querySelector("[data-search-slot]")), []);
+  // Files dropped before connecting are still waiting: show them.
+  useEffect(() => {
+    if (useUpload.getState().rows.some((r) => !r.owner)) openUpload(at.folder);
+  }, []);
   useEffect(() => {
     if (useDrive.getState().address === address) return;
-    keepRows((r) => r.status === "unconfirmed");
+    keepRows((r) => r.status === "unconfirmed" || !r.owner);
     useDrive.getState().load(address);
   }, [address]);
   const rows = useUpload((u) => u.rows);
@@ -498,9 +479,9 @@ function Drive({ address }) {
           <nav aria-label="Folders"><ol className="crumbs">
             {[{ id: ROOT, name: "Files" }, ...(folder === ROOT ? [] : [...trail(draft, folder), { id: folder, name: folderName(draft, folder) }])].map((c) => <Crumb key={c.id} id={c.id} name={c.name} onMove={move} />)}
           </ol></nav>
-          <section data-feature="upload" aria-labelledby="upload-title">
+          <section data-feature="upload" aria-labelledby="drive-upload-title">
             <div className="intro">
-              <h1 id="upload-title">Upload to {folderName(draft, folder)}</h1>
+              <h1 id="drive-upload-title">Upload to {folderName(draft, folder)}</h1>
             </div>
             <Upload folder={folder} onDone={() => open(folder)} />
           </section>
@@ -646,13 +627,12 @@ function Drive({ address }) {
   );
 }
 
+// The files half of the landing page: a wallet's drive or a shared folder. A visitor gets the uploader instead.
 export default function Files() {
   const mounted = useMounted();
-  const [restored, setRestored] = useState(false);
   const wallet = useWallet();
   const { share } = usePlace();
   useHeader({
-    onRestored: () => setRestored(true),
     canDisconnect: () => !useDrive.getState().saving && !useUpload.getState().rows.some((r) => ["signing", "waiting", "uploading"].includes(r.status)),
   });
   const connected = wallet.status === "connected" && !!wallet.address;
@@ -663,10 +643,5 @@ export default function Files() {
   // A share link comes first: it shows the same with or without a wallet, and never waits for one.
   if (mounted && share) return <Shared key={share.owner ?? ""} share={share} />;
   if (mounted && connected) return <Drive key={wallet.address} address={wallet.address} />;
-  return (
-    <div className="drive">
-      <div className="top"><h1>Files</h1></div>
-      {mounted && restored && <Connect wallet={wallet} />}
-    </div>
-  );
+  return null;
 }

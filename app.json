@@ -11,7 +11,8 @@
     },
     "files": {
       "kind": "local",
-      "title": "Files"
+      "title": "Files",
+      "index": true
     }
   }
 }
