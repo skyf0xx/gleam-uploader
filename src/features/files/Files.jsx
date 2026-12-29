@@ -403,7 +403,7 @@ function Drive({ address }) {
           <div>
             <h1>{title}</h1>
             <p className="sum">
-              {loading ? "Loading your files…" : mode === "search" ? plural(here.length + subfolders.length, "match", "matches") : mode === "hidden" ? `${plural(hidden.length, "file")} hidden from your folders. Anyone with a link can still open them.` : summary(subfolders.length, here)}
+              {loading ? "Loading your files…" : mode === "search" ? plural(here.length + subfolders.length, "match", "matches") : mode === "hidden" ? `${plural(hidden.length, "file")} hidden from your folders. Anyone with a link can still open them.` : s.error && !subfolders.length && !here.length ? "" : summary(subfolders.length, here)}
               {mode === "folder" && folder !== ROOT && !locked && <> <button type="button" className="link" onClick={() => setDialog({ t: "folder" })}>Edit folder</button></>}
             </p>
           </div>
@@ -414,9 +414,9 @@ function Drive({ address }) {
           </div>
         </div>
 
-        {s.folderError && <p className="notice" role="alert"><strong>Your folders didn't load, so files may look unsorted.</strong> {s.folderError} <button type="button" className="link" onClick={s.retry}>Try again</button></p>}
+        {s.folderError && !s.error && <p className="notice" role="alert"><strong>Your folders couldn't load, so files may look unsorted.</strong> {s.folderError} <button type="button" className="link" onClick={s.retry}>Try again</button></p>}
         {s.recovered && unsaved.length > 0 && <p className="notice" role="status"><strong>Another device saved at the same time.</strong> Your last changes are back in the list. Save again to keep them.</p>}
-        {s.error && <p className="notice" role="alert"><strong>Some files didn't load.</strong> {s.error} <button type="button" className="link" onClick={s.retry}>Try again</button></p>}
+        {s.error && <p className="notice" role="alert"><strong>{here.length ? "Some files couldn't load." : "Your files couldn't load."}</strong> {s.error} <button type="button" className="link" onClick={s.retry}>Try again</button></p>}
 
         {loading ? <ul className="folders" aria-hidden="true">{[1, 2, 3, 4].map((n) => <li key={n}><span className="ghost" /></li>)}</ul> : (
           <>
@@ -440,7 +440,7 @@ function Drive({ address }) {
                 <ul className="file-list">{inRows.map((f) => <Row key={f.id} file={f} on={sel.includes(f.id)} where={mode === "folder" || f.folder === ROOT ? "" : folderName(draft, f.folder)} {...shared} />)}</ul>
               </section>
             )}
-            {!subfolders.length && !here.length && (
+            {!subfolders.length && !here.length && !(mode === "folder" && s.error) && (
               <div className="empty">
                 <strong>{mode === "search" ? "No files match" : mode === "hidden" ? "Nothing is hidden" : folder === ROOT ? "No files yet" : "This folder is empty"}</strong>
                 <p>{mode === "search" ? "Try another name." : mode === "hidden" ? "Files you hide are kept here, and you can show them again." : folder === ROOT ? "Upload a file, or drop some here." : "Upload here, or move some files in."}</p>

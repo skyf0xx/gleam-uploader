@@ -16,10 +16,13 @@ const INDEX_QUERY = `query Index($owner: String!, $app: String!) {
   }
 }`;
 
+// A wallet arweave.net hasn't been asked about recently can take far longer to answer than one it has.
+const GRAPHQL_TIMEOUT = 60_000;
+
 async function graphql(body) {
   let res;
   try {
-    res = await fetch(GRAPHQL, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body), signal: AbortSignal.timeout(20_000) });
+    res = await fetch(GRAPHQL, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body), signal: AbortSignal.timeout(GRAPHQL_TIMEOUT) });
   } catch {
     throw new Error("Couldn't reach arweave.net.");
   }
