@@ -1,0 +1,40 @@
+{
+  "id": "share-folder",
+  "goal": "Let a wallet share one folder, with its subfolders, as a live read-only link that anyone can open without a wallet",
+  "outcome": "A Share action on an open folder copies a /files#share=<address>.<folderId> link. The link opens a read-only view of that folder and its subfolders, built from the owner's newest saved index on arweave.net, with albums, lists and the photo viewer, and no wallet needed",
+  "priority": 100,
+  "requirements": [
+    {
+      "id": "SHARE-FOLDER-RULE-1",
+      "kind": "rule",
+      "statement": "The shared view shows only the shared folder and its descendants; no breadcrumb, search or link leads above it"
+    },
+    {
+      "id": "SHARE-FOLDER-RULE-2",
+      "kind": "rule",
+      "statement": "Hidden files never appear in the shared view"
+    },
+    {
+      "id": "SHARE-FOLDER-RULE-3",
+      "kind": "rule",
+      "statement": "The shared view reflects saved changes only; sharing a folder with unsaved changes or one not yet saved asks the owner to save first"
+    },
+    {
+      "id": "SHARE-FOLDER-RULE-4",
+      "kind": "rule",
+      "statement": "Before copying, the owner is told the link reveals their wallet address, that their other files are public on Arweave, and that the link cannot be revoked"
+    },
+    {
+      "id": "SHARE-FOLDER-RULE-5",
+      "kind": "rule",
+      "statement": "The shared view offers no editing, upload or signing"
+    },
+    {
+      "id": "SHARE-FOLDER-RULE-6",
+      "kind": "rule",
+      "statement": "A folder that no longer exists says so, and a failed load shows one error with Try again and never calls the folder empty"
+    }
+  ],
+  "depends_on": [],
+  "extends": "files"
+}
