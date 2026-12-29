@@ -1,0 +1,7 @@
+{
+  "task": null,
+  "note": "Post-build change: the landing page and /files were two UIs; files now renders on / and /files redirects",
+  "logged_at": "2026-12-29T07:08:57.882Z",
+  "resolved_at": null,
+  "resolved_reason": null
+}
