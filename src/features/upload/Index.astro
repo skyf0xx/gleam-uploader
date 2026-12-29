@@ -10,3 +10,7 @@ import Landing from "./Landing.jsx";
   <Landing client:load />
   <noscript><p>The uploader needs JavaScript and the Gleam wallet.</p></noscript>
 </section>
+<style is:global>
+  /* The island renders nothing once the files take over, so the heading goes with it. */
+  .section:not(:has(.uploader)):has(> .wrap > [data-feature="upload"]) { display: none; }
+</style>

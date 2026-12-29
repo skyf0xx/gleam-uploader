@@ -259,9 +259,6 @@ export const endsWith = (raw, data) => {
 
 export const isRejection = (e) => /reject|cancel|denied|declin|refus|closed|abort/i.test(String(e?.message ?? e));
 
-// The landing page sends a connected wallet to its files, unless files are waiting here.
-export const goesToFiles = ({ connected, rows }) => connected && rows.length === 0;
-
 // Whether the row has an id the user can look up.
 export const hasId = (r) => ["accepted", "unconfirmed", "signed"].includes(r.status);
 

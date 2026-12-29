@@ -50,7 +50,7 @@ function TitleEdit({ row, editing, setEditing, setTitle }) {
   );
 }
 
-// `folder` is where the files start. `onDone` replaces the link to Files where the uploader is already inside it.
+// `folder` is where the files start. `onDone` goes back to that folder, where the uploader is inside Files.
 export default function Upload({ folder = "", onDone }) {
   const mounted = useMounted();
   const { rows: every, license, udl, customRows, notice, addFiles, remove, setTitle, setLicense, setUdl, addTag, setTag, removeTag, patch, checkRow, retryPrices, reset } = useUpload();
@@ -322,9 +322,7 @@ export default function Upload({ folder = "", onDone }) {
             <div>Free files are served in about 10 seconds. Paid files confirm in about 20 minutes.</div>
           </div>
           <div className="actions">
-            {rows.some((r) => r.status === "accepted") && (onDone
-              ? <button type="button" className="btn-ghost" onClick={onDone}>Back to folder</button>
-              : <a className="pill-btn btn-ghost" href="files">View in Files</a>)}
+            {onDone && rows.some((r) => r.status === "accepted") && <button type="button" className="btn-ghost" onClick={onDone}>Back to folder</button>}
             <button type="button" className="btn-dark" onClick={() => moving(true, () => { reset(); setEditing(""); setShowAdv(false); setMsg(""); })}>Upload more</button>
           </div>
         </div>

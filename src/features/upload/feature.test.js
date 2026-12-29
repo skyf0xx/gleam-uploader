@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import Arweave from "arweave";
 import { ArweaveSigner, createData, unbundleData } from "@dha-team/arbundles";
 import {
-  FREE_LIMIT, UNCONFIRMED, tagRowError, buildTags, cleanCustomTags, contentType, endsWith, itemOwner, keyAddress, formatAr, formatSize, gleamInstallUrl, goesToFiles, isFree,
+  FREE_LIMIT, UNCONFIRMED, tagRowError, buildTags, cleanCustomTags, contentType, endsWith, itemOwner, keyAddress, formatAr, formatSize, gleamInstallUrl, isFree,
   IMPLIED, LICENSES, UDL, bundleBytes, isRejection, itemId, niceTitle, paidTotal, partitionFiles, planTags, priceLabel, rowHeight, shortAddress, tagProblem,
 } from "./logic.js";
 import * as net from "./net.js";
@@ -476,14 +476,5 @@ describe("defaults", () => {
     expect(await useWallet.getState().connect()).toBeNull();
     expect(useWallet.getState()).toMatchObject({ status: "missing", address: null });
     if (saved !== undefined) globalThis.gleam = saved;
-  });
-});
-
-
-describe("goesToFiles", () => {
-  it("sends a connected wallet to its files unless files are waiting here", () => {
-    expect(goesToFiles({ connected: true, rows: [] })).toBe(true);
-    expect(goesToFiles({ connected: false, rows: [] })).toBe(false);
-    expect(goesToFiles({ connected: true, rows: [{}] })).toBe(false);
   });
 });
