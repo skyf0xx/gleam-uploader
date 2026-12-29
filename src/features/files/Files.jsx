@@ -414,7 +414,7 @@ function Drive({ address }) {
           </div>
         </div>
 
-        {s.folderError && !s.error && <p className="notice" role="alert"><strong>Your folders couldn't load, so files may look unsorted.</strong> {s.folderError} <button type="button" className="link" onClick={s.retry}>Try again</button></p>}
+        {s.folderError && !s.error && <p className="notice" role="alert"><strong>Your folders couldn't load Files may look unsorted.</strong> {s.folderError} <button type="button" className="link" onClick={s.retry}>Try again</button></p>}
         {s.recovered && unsaved.length > 0 && <p className="notice" role="status"><strong>Another device saved at the same time.</strong> Your last changes are back in the list. Save again to keep them.</p>}
         {s.error && <p className="notice" role="alert"><strong>{here.length ? "Some files couldn't load." : "Your files couldn't load."}</strong> {s.error} <button type="button" className="link" onClick={s.retry}>Try again</button></p>}
 
