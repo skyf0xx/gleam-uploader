@@ -7,7 +7,7 @@ Your files on Arweave, in folders and albums. Free up to 100 KB.
 | Path | Purpose |
 |---|---|
 | `src/pages/` | Routes |
-| `src/features/` | Files, Upload and My uploads |
+| `src/features/` | Upload and Files |
 | `src/layouts/` | Page shell and head tags |
 | `src/lib/` | Shared helpers |
 | `src/styles/` | Global CSS and fonts |
