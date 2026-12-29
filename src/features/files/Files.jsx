@@ -1,5 +1,6 @@
 // The drive: the connected wallet's files in folders and albums, read from Arweave.
 // Changes collect in the bar at the bottom and go out together, with one Gleam approval.
+// A share link shows one folder of any wallet, read only and with no wallet needed.
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useMounted } from "../../lib/mounted.js";
@@ -12,8 +13,9 @@ import Modal from "./Modal.jsx";
 import Upload from "../upload/Upload.jsx";
 import {
   EMPTY, NAME_MAX, ROOT, applyAll, autoView, changes, children, cover, filesIn, filesUnder, folderName, isPhoto, nameProblem, newFolderId,
-  parseHash, place, plural, search, shortDate, showsPhoto, summary, trail, tree, uploadedFile,
+  needsSave, parseHash, place, plural, search, shareHash, shareLink, sharedView, shortDate, showsPhoto, summary, trail, tree, uploadedFile,
 } from "./logic.js";
+import { useShare } from "./share.js";
 import { allFiles, useDrive } from "./store.js";
 
 const POLL_MS = 60_000;
@@ -76,21 +78,23 @@ function useDrop(onFiles) {
   };
 }
 
-function Crumb({ id, name, onMove }) {
+// Without onMove, a crumb or folder takes no dropped files.
+function Crumb({ id, name, onMove, onOpen = open }) {
   const drop = useDrop((ids) => onMove(ids, id));
-  return <li><button type="button" className="plain crumb" onClick={() => open(id)} {...drop}>{name}</button></li>;
+  return <li><button type="button" className="plain crumb" onClick={() => onOpen(id)} {...(onMove && drop)}>{name}</button></li>;
 }
 
-function FolderTile({ folder, files, failed, onMove }) {
+// `failed` leaves out "Empty" when files didn't load; `partial` leaves out the count while more may come.
+function FolderTile({ folder, files, failed, partial, onMove, onOpen = open }) {
   const drop = useDrop((ids) => onMove(ids, folder.id));
   const pics = cover(files);
   return (
     <li>
-      <button type="button" className="plain folder" onClick={() => open(folder.id)} {...drop}>
+      <button type="button" className="plain folder" onClick={() => onOpen(folder.id)} {...(onMove && drop)}>
         <span className="cover" data-count={pics.length}>
           {pics.length ? pics.map((f) => <Picture key={f.id} file={f} />) : <FolderIcon size={52} stroke={1.8} />}
         </span>
-        <span className="folder-text"><strong>{folder.name}</strong>{(files.length > 0 || !failed) && <span>{files.length ? plural(files.length, "file") : "Empty"}</span>}</span>
+        <span className="folder-text"><strong>{folder.name}</strong>{!partial && (files.length > 0 || !failed) && <span>{files.length ? plural(files.length, "file") : "Empty"}</span>}</span>
       </button>
     </li>
   );
@@ -104,25 +108,26 @@ function Check({ file, on, toggle }) {
   );
 }
 
-function Photo({ file, on, picking, toggle, view, drag }) {
+// `readOnly` files have no selection circle and can't be dragged.
+function Photo({ file, on, picking, toggle, view, drag, readOnly }) {
   const [ratio, setRatio] = useState(1.3);
   const r = Math.min(2.4, Math.max(0.6, ratio));
   return (
-    <li className="photo" data-on={on || undefined} style={{ flex: `${r} 1 ${Math.round(r * 170)}px` }} draggable onDragStart={(e) => drag(e, file.id)}>
+    <li className="photo" data-on={on || undefined} style={{ flex: `${r} 1 ${Math.round(r * 170)}px` }} draggable={!readOnly} onDragStart={drag && ((e) => drag(e, file.id))}>
       <button type="button" className="plain shot" aria-label={picking ? `Select ${file.name}` : `Open ${file.name}`} onClick={() => (picking ? toggle(file.id) : view(file.id))}>
         <Picture file={file} onRatio={setRatio} />
         {!showsPhoto(file) && <span className="shot-name">{file.name}</span>}
       </button>
-      <Check file={file} on={on} toggle={toggle} />
+      {!readOnly && <Check file={file} on={on} toggle={toggle} />}
       {file.pending && <span className="pill pending-pill">Pending</span>}
     </li>
   );
 }
 
-function Row({ file, on, picking, toggle, view, drag, where }) {
+function Row({ file, on, picking, toggle, view, drag, where, readOnly }) {
   return (
-    <li className="file-row" data-on={on || undefined} draggable onDragStart={(e) => drag(e, file.id)}>
-      <Check file={file} on={on} toggle={toggle} />
+    <li className="file-row" data-on={on || undefined} draggable={!readOnly} onDragStart={drag && ((e) => drag(e, file.id))}>
+      {!readOnly && <Check file={file} on={on} toggle={toggle} />}
       <span className="mini"><Picture file={file} /></span>
       <span className="file-main">
         {picking ? (
@@ -163,7 +168,7 @@ function Viewer({ file, photos, show, onMove, onClose }) {
           <div className="viewer-actions">
             <CopyLink file={file} className="btn-ghost" />
             <a className="pill-btn btn-ghost" href={link(file)} target="_blank" rel="noopener noreferrer">Open original</a>
-            <button type="button" className="btn-ghost" onClick={() => onMove([file.id])}>Move to…</button>
+            {onMove && <button type="button" className="btn-ghost" onClick={() => onMove([file.id])}>Move to…</button>}
             <button type="button" className="btn-primary" onClick={onClose} autoFocus>Close</button>
           </div>
         </div>
@@ -236,6 +241,117 @@ function ReviewDialog({ rows, saving, error, onSave, onClose }) {
         <button type="button" className="btn-primary" onClick={onSave} disabled={saving}>{saving ? "Saving…" : "Approve in Gleam"}</button>
       </div>
     </Modal>
+  );
+}
+
+function ShareDialog({ name, url, unsaved, onSave, onClose }) {
+  const [state, setState] = useState("");
+  const copy = () => navigator.clipboard.writeText(url).then(() => setState("copied"), () => setState("failed"));
+  if (unsaved) {
+    return (
+      <Modal label="Save first" onClose={onClose}>
+        <h2>Save first</h2>
+        <p className="lead">A shared folder shows only what's saved, and “{name}” has changes that aren't. Save them, then share it.</p>
+        <div className="modal-actions"><button type="button" onClick={onClose}>Cancel</button><button type="button" className="btn-primary" onClick={onSave}>Save changes</button></div>
+      </Modal>
+    );
+  }
+  return (
+    <Modal label={`Share ${name}`} onClose={onClose}>
+      <h2>Share “{name}”</h2>
+      <p className="lead">Anyone with the link can see this folder and the folders in it, without a wallet. Hidden files are left out.</p>
+      <ul className="warnings">
+        <li>The link shows your wallet address.</li>
+        <li>Your other files are public on Arweave too, and anyone with your address can find them.</li>
+        <li>You can't revoke the link. It shows what you save in this folder from now on.</li>
+      </ul>
+      <p className="lead">Something you just saved or uploaded can take a few minutes to show.</p>
+      {state === "failed" && <label>Couldn't copy. Copy the link from here<input value={url} readOnly autoFocus onFocus={(e) => e.target.select()} /></label>}
+      <p className="status" role="status">{state === "copied" ? "Link copied" : ""}</p>
+      <div className="modal-actions"><button type="button" onClick={onClose}>Close</button><button type="button" className="btn-primary" onClick={copy}>Copy link</button></div>
+    </Modal>
+  );
+}
+
+// One folder of the wallet in the link, read only: nothing here signs, changes or needs a wallet.
+function Shared({ share }) {
+  const s = useShare();
+  const [viewing, setViewing] = useState(null);
+  const { owner, root, at, invalid } = share;
+  useEffect(() => { if (owner) useShare.getState().load(owner); }, [owner]);
+  useEffect(() => setViewing(null), [root, at]);
+
+  // The store may still hold another wallet's folder until the load above starts.
+  const status = s.owner === owner ? s.status : "loading";
+  const index = s.owner === owner ? s.index : undefined;
+  const seenIn = index ? sharedView(index, s.items, root, at) : null;
+
+  const message = (title, text) => (
+    <div className="drive">
+      <div className="top"><h1>Shared folder</h1></div>
+      <div className="empty"><strong>{title}</strong><p>{text}</p></div>
+    </div>
+  );
+  if (invalid) return message("This link doesn't work", "Part of it is missing or changed. Ask for the link again.");
+  if (index === null) return message("No saved folders here", "arweave.net lists no saved folders for the address in this link.");
+  if (index && !seenIn) return message("This folder no longer exists", "Its owner removed it.");
+  if (!seenIn) {
+    return (
+      <div className="drive">
+        <div className="top"><div><h1>Shared folder</h1>{status === "loading" && <p className="sum" role="status">Loading this folder…</p>}</div></div>
+        {status === "error"
+          ? <p className="notice" role="alert"><strong>This folder couldn't load.</strong> {s.error} <button type="button" className="link" onClick={s.retry}>Try again</button></p>
+          : <ul className="folders" aria-hidden="true">{[1, 2, 3, 4].map((n) => <li key={n}><span className="ghost" /></li>)}</ul>}
+      </div>
+    );
+  }
+
+  const { folder, subfolders, here, files, crumbs } = seenIn;
+  const complete = status === "loaded";
+  const go = (id) => { location.hash = shareHash(owner, root, id); };
+  const view = autoView(folder, here);
+  const photos = here.filter(isPhoto);
+  const inGrid = view === "album" ? photos : [];
+  const inRows = view === "album" ? here.filter((f) => !isPhoto(f)) : here;
+  const seen = here.find((f) => f.id === viewing);
+  const shown = { readOnly: true, view: setViewing };
+  return (
+    <div className="drive">
+      {crumbs.length > 0 && <nav aria-label="Folders"><ol className="crumbs">{crumbs.map((c) => <Crumb key={c.id} id={c.id} name={c.name} onOpen={go} />)}</ol></nav>}
+      <div className="top">
+        <div>
+          <h1>{folderName(index, folder)}</h1>
+          <p className="sum">{complete ? summary(subfolders.length, here) : status === "loading" ? "Loading files…" : ""}</p>
+          <p className="sum">A shared folder. You can look, not change.</p>
+        </div>
+      </div>
+
+      {status === "error" && <p className="notice" role="alert"><strong>{here.length ? "Some files couldn't load." : "Files couldn't load."}</strong> {s.error} <button type="button" className="link" onClick={s.retry}>Try again</button></p>}
+
+      {subfolders.length > 0 && (
+        <ul className="folders" aria-label="Folders">
+          {subfolders.map((f) => <FolderTile key={f.id} folder={f} files={filesUnder(files, index, f.id)} partial={!complete} onOpen={go} />)}
+        </ul>
+      )}
+      {inGrid.length > 0 && (
+        <section>
+          {(subfolders.length > 0 || inRows.length > 0) && <h2 className="part">Photos</h2>}
+          <ul className="photos">
+            {inGrid.map((f) => <Photo key={f.id} file={f} {...shown} />)}
+            <li className="filler" aria-hidden="true" />
+          </ul>
+        </section>
+      )}
+      {inRows.length > 0 && (
+        <section>
+          {(subfolders.length > 0 || inGrid.length > 0) && <h2 className="part">{inGrid.length ? "Other files" : "Files"}</h2>}
+          <ul className="file-list">{inRows.map((f) => <Row key={f.id} file={f} {...shown} />)}</ul>
+        </section>
+      )}
+      {complete && !subfolders.length && !here.length && <div className="empty"><strong>This folder is empty</strong></div>}
+
+      {seen && <Viewer file={seen} photos={photos} show={setViewing} onClose={() => setViewing(null)} />}
+    </div>
   );
 }
 
@@ -409,6 +525,7 @@ function Drive({ address }) {
           </div>
           <div className="tools">
             {here.length > 0 && <button type="button" className="phone-only" onClick={() => (shared.picking ? clear() : setPicking(true))}>{shared.picking ? "Cancel" : "Select"}</button>}
+            {mode === "folder" && folder !== ROOT && <button type="button" onClick={() => setDialog({ t: "share" })} disabled={locked || s.files !== "loaded" || busy}>Share</button>}
             {mode === "folder" && <button type="button" onClick={() => setDialog({ t: "new" })} disabled={locked}>New folder</button>}
             {mode === "folder" && <button type="button" className="btn-primary" onClick={() => openUpload(folder)}>Upload</button>}
           </div>
@@ -482,6 +599,7 @@ function Drive({ address }) {
       )}
 
       {seen && !dialog && <Viewer file={seen} photos={photos} show={setViewing} onMove={(ids) => setDialog({ t: "move", ids })} onClose={() => setViewing(null)} />}
+      {dialog?.t === "share" && folder !== ROOT && <ShareDialog name={folderName(draft, folder)} url={shareLink(location.href, address, folder)} unsaved={needsSave(base, draft, items, folder)} onSave={() => setDialog({ t: "review" })} onClose={() => setDialog(null)} />}
       {dialog?.t === "new" && (
         <NameDialog
           title="New folder"
@@ -532,6 +650,7 @@ export default function Files() {
   const mounted = useMounted();
   const [restored, setRestored] = useState(false);
   const wallet = useWallet();
+  const { share } = usePlace();
   useHeader({
     onRestored: () => setRestored(true),
     canDisconnect: () => !useDrive.getState().saving && !useUpload.getState().rows.some((r) => ["signing", "waiting", "uploading"].includes(r.status)),
@@ -541,6 +660,8 @@ export default function Files() {
     if (!connected) useDrive.getState().reset();
   }, [connected]);
 
+  // A share link comes first: it shows the same with or without a wallet, and never waits for one.
+  if (mounted && share) return <Shared key={share.owner ?? ""} share={share} />;
   if (mounted && connected) return <Drive key={wallet.address} address={wallet.address} />;
   return (
     <div className="drive">

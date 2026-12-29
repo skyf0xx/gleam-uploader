@@ -10,6 +10,16 @@ Changes collect in a bar and are saved together with one Gleam approval, free.
 Hidden files are listed under Hidden and can be shown again. Nothing is ever
 deleted, and folder and file names are public.
 
+Sharing a folder: Share, inside an open folder, copies a link of the form
+`files#share=<address>.<folderId>` (a third part, `.<folderId>`, names a folder
+inside it). It opens a read-only view of that folder and the folders in it, with
+no wallet, built from the address's newest saved copy of the folder index, so
+it follows later saves. Hidden files are left out. Unsaved changes must be saved
+before sharing. The link reveals the wallet address, every file of that wallet
+is public on Arweave anyway, and the link can't be revoked. To read a shared
+folder yourself, query arweave.net GraphQL for that owner: the index (below) and
+the transactions tagged App-Name "Gleam Files".
+
 The folder index: folders live in a small JSON file on Arweave, not in a
 process. Each save posts a new copy, signed by the wallet, tagged App-Name
 "Gleam Files Index", Type "index", Seq and Unix-Time. The copy with the highest

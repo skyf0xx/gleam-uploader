@@ -211,8 +211,48 @@ export function shortDate(seconds, now = Date.now()) {
   return d.toLocaleDateString(undefined, { day: "numeric", month: "short", year });
 }
 
-// The page's place, held in the URL's hash so Back works: #f=<folder id>, #upload or #upload=<folder id>, #hidden, or none.
+// What a share link shows: the folder `root` and the folders in it, without hidden files and with nothing above or
+// beside it. `at` is the folder being looked at; one outside `root` counts as `root`. null when `root` is gone.
+export function sharedView(index, items, root, at = root) {
+  const top = index.folders.find((f) => f.id === root);
+  if (!top) return null;
+  const folders = [top, ...tree(index, root).filter((f) => f.id !== root)];
+  const inside = new Set(folders.map((f) => f.id));
+  const folder = inside.has(at) ? at : root;
+  const files = place(items, index).filter((f) => !f.hidden && inside.has(f.folder));
+  const above = trail(index, folder);
+  const from = above.findIndex((f) => f.id === root);
+  const crumbs = folder === root || from < 0 ? [] : [...above.slice(from), folders.find((f) => f.id === folder)];
+  return { folder, folders, files, crumbs, subfolders: children(index, folder).filter((f) => inside.has(f.id)), here: filesIn(files, folder) };
+}
+
+// Whether a share of `folder` would show something other than what's on screen: the folder or what it holds isn't saved.
+export function needsSave(base, draft, items, folder) {
+  const shown = (index) => {
+    const v = sharedView(index, items, folder);
+    return v && JSON.stringify([v.folders.map((f) => [f.id, f.name, f.parent]), v.files.map((f) => [f.id, f.name, f.folder])]);
+  };
+  return shown(base) !== shown(draft);
+}
+
+// A share's place in the hash: share=<address>.<shared folder>, with .<folder> added when looking at one inside it.
+export const shareHash = (owner, root, at = root) => `share=${owner}.${root}${at === root ? "" : `.${at}`}`;
+// The link to hand out, on the address this page is served from.
+export function shareLink(href, owner, root) {
+  const url = new URL(href);
+  url.search = "";
+  url.hash = shareHash(owner, root);
+  return url.href;
+}
+const SHARE = /^#share=([A-Za-z0-9_-]{43})\.([a-z0-9]{1,32})(?:\.([a-z0-9]{1,32}))?$/;
+
+// The page's place, held in the URL's hash so Back works: #f=<folder id>, #upload or #upload=<folder id>, #hidden,
+// #share=…, or none. A share link that can't be read stays a share, so it never opens the visitor's own files.
 export function parseHash(hash = "") {
+  if (hash.startsWith("#share=")) {
+    const m = SHARE.exec(hash);
+    return { hidden: false, folder: ROOT, share: m ? { owner: m[1], root: m[2], at: m[3] ?? m[2] } : { invalid: true } };
+  }
   if (hash === "#hidden") return { hidden: true, folder: ROOT };
   const up = /^#upload(?:=([a-z0-9]{1,32}))?$/.exec(hash);
   if (up) return { hidden: false, folder: up[1] ?? ROOT, upload: true };

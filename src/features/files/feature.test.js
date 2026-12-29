@@ -2,7 +2,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { itemId, itemOwner } from "../upload/logic.js";
 import { INDEX_MAX, builtOn, decodeIndex, encodeIndex, latestIndex, saveIndex } from "./drive.js";
-import { EMPTY, NewerIndex, ROOT, applyAll, autoView, changes, children, cover, filesIn, filesUnder, nameProblem, newFolderId, newest, parseHash, parseIndex, place, search, summary, trail, tree } from "./logic.js";
+import { EMPTY, NewerIndex, ROOT, applyAll, autoView, changes, children, cover, filesIn, filesUnder, nameProblem, newFolderId, newest, needsSave, parseHash, parseIndex, place, search, shareHash, shareLink, sharedView, summary, trail, tree } from "./logic.js";
+import { useShare } from "./share.js";
 import { allFiles, useDrive } from "./store.js";
 
 // The address of the key the fake Gleam below signs with.
@@ -268,5 +269,99 @@ describe("the store", () => {
     expect(await useDrive.getState().save(other)).toBe(false);
     expect(other.signDataItem).not.toHaveBeenCalled();
     expect(useDrive.getState().ops).toHaveLength(1);
+  });
+});
+
+describe("a share link", () => {
+  const root = "trip";
+  const d = applyAll(EMPTY, [add("top", "Private parent"), add(root, "Trip", "top"), add("day", "Day", root), add("eve", "Evening", "day"), add("side", "Sibling", "top"), { t: "hide", ids: [id("3")], hidden: true }]);
+  const items = [item("1", { folder: root }), item("2", { folder: "eve" }), item("3", { folder: root }), item("4", { folder: "top" }), item("5", { folder: "side" }), item("6")];
+
+  it("is read from the hash, and a damaged one stays a share", () => {
+    expect(parseHash(`#${shareHash(OWNER, root)}`).share).toEqual({ owner: OWNER, root, at: root });
+    expect(parseHash(`#${shareHash(OWNER, root, "day")}`).share).toEqual({ owner: OWNER, root, at: "day" });
+    for (const bad of ["", "x.y", `${OWNER}`, `${OWNER}.`, `${OWNER}.<b>`, `${OWNER.slice(1)}.trip`, `${OWNER}.trip.day.eve`]) {
+      expect(parseHash(`#share=${bad}`).share).toEqual({ invalid: true });
+    }
+    expect(parseHash("#f=trip").share).toBeUndefined();
+  });
+  it("builds the link on the address the page is served from", () => {
+    expect(shareLink("https://x.arweave.net/abc/files?q=1#f=trip", OWNER, root)).toBe(`https://x.arweave.net/abc/files#share=${OWNER}.trip`);
+  });
+  it("shows the folder and what's in it, without hidden files or anything above or beside", () => {
+    const v = sharedView(d, items, root);
+    expect(v.files.map((f) => f.id)).toEqual([id("1"), id("2")]);
+    expect(v.here.map((f) => f.id)).toEqual([id("1")]);
+    expect(v.subfolders.map((f) => f.name)).toEqual(["Day"]);
+    expect(v.folders.map((f) => f.name)).toEqual(["Trip", "Day", "Evening"]);
+    expect(v.crumbs).toEqual([]);
+  });
+  it("starts the breadcrumb at the shared folder", () => {
+    expect(sharedView(d, items, root, "eve").crumbs.map((f) => f.name)).toEqual(["Trip", "Day", "Evening"]);
+  });
+  it("won't look above or beside the shared folder", () => {
+    for (const at of ["top", "side", "nope", ROOT]) expect(sharedView(d, items, root, at).folder).toBe(root);
+  });
+  it("says when the folder is gone", () => {
+    expect(sharedView(applyAll(d, [{ t: "removeFolder", id: root, files: [] }]), items, root)).toBeNull();
+  });
+  it("asks for a save when what it would show isn't saved", () => {
+    const check = (...ops) => needsSave(d, applyAll(d, ops), items, root);
+    expect(check()).toBe(false);
+    expect(check({ t: "rename", id: id("5"), name: "Elsewhere" }, add("new", "Other", "top"))).toBe(false);
+    expect(check({ t: "renameFolder", id: root, name: "Holiday" })).toBe(true);
+    expect(check(add("new", "New", "day"))).toBe(true);
+    expect(check({ t: "move", ids: [id("6")], to: "eve" })).toBe(true);
+    expect(check({ t: "move", ids: [id("1")], to: ROOT })).toBe(true);
+    expect(check({ t: "hide", ids: [id("2")], hidden: true })).toBe(true);
+    expect(check({ t: "rename", id: id("1"), name: "Sunset" })).toBe(true);
+    expect(needsSave(EMPTY, d, items, root)).toBe(true);
+  });
+});
+
+describe("loading a shared folder", () => {
+  const copy = saved({ folders: [{ id: "a", name: "A", parent: "" }] });
+  const node = (c) => ({ id: id(c), data: { size: "1000" }, block: null, tags: [{ name: "Folder", value: "a" }] });
+  // A fake whose listing answers page by page; a page that is null fails.
+  const pages = (...list) => {
+    let n = 0;
+    vi.stubGlobal("fetch", vi.fn(async (url, init) => {
+      if (!String(url).endsWith("/graphql")) return new Response(JSON.stringify(copy));
+      if (JSON.parse(init.body).variables.app === "Gleam Files Index") {
+        return new Response(JSON.stringify({ data: { transactions: { edges: [{ node: { id: id("i"), block: null, tags: [] } }] } } }));
+      }
+      const page = list[n++];
+      if (!page) return new Response("", { status: 502 });
+      return new Response(JSON.stringify({ data: { transactions: { pageInfo: { hasNextPage: n < list.length }, edges: page.map((x) => ({ cursor: x.id, node: x })) } } }));
+    }));
+  };
+  const load = async () => {
+    await useShare.getState().load(OWNER);
+    return useShare.getState();
+  };
+
+  it("reads the newest index and every page of files, with no wallet", async () => {
+    pages([node("1")], [node("2")]);
+    vi.stubGlobal("gleam", undefined);
+    const s = await load();
+    expect(s).toMatchObject({ status: "loaded", error: "" });
+    expect(sharedView(s.index, s.items, "a").here).toHaveLength(2);
+  });
+  it("is not complete when a later page fails", async () => {
+    pages([node("1")], null);
+    const s = await load();
+    expect(s).toMatchObject({ status: "error", error: "arweave.net answered 502." });
+    expect(s.items).toHaveLength(1);
+  });
+  it("tells a wallet with no saved index apart from a failure", async () => {
+    arweave();
+    expect(await load()).toMatchObject({ status: "loaded", index: null });
+    arweave({ down: true });
+    expect(await load()).toMatchObject({ status: "error", error: "Couldn't reach arweave.net." });
+    expect(useShare.getState().index).toBeUndefined();
+  });
+  it("words an owner's error for a visitor", async () => {
+    arweave({ listed: [id("z")] });
+    expect((await load()).error).not.toMatch(/your/i);
   });
 });
