@@ -247,6 +247,11 @@ function ReviewDialog({ rows, saving, error, onSave, onClose }) {
 function ShareDialog({ name, url, unsaved, onSave, onClose }) {
   const [state, setState] = useState("");
   const copy = () => navigator.clipboard.writeText(url).then(() => setState("copied"), () => setState("failed"));
+  useEffect(() => {
+    if (state !== "copied") return;
+    const timer = setTimeout(() => setState(""), 3000);
+    return () => clearTimeout(timer);
+  }, [state]);
   if (unsaved) {
     return (
       <Modal label="Save first" onClose={onClose}>
@@ -261,8 +266,7 @@ function ShareDialog({ name, url, unsaved, onSave, onClose }) {
       <h2>Share “{name}”</h2>
       <p className="lead">Anyone with the link can see this folder and the folders in it.<br />Your wallet address will also be visible.</p>
       {state === "failed" && <label>Couldn't copy. Copy the link from here<input value={url} readOnly autoFocus onFocus={(e) => e.target.select()} /></label>}
-      <p className="status" role="status">{state === "copied" ? "Link copied" : ""}</p>
-      <div className="modal-actions"><button type="button" onClick={onClose}>Close</button><button type="button" className="btn-primary" onClick={copy}>Copy link</button></div>
+      <div className="modal-actions"><button type="button" onClick={onClose}>Close</button><button type="button" className="btn-primary copy" onClick={copy} disabled={state === "copied"}><span role="status">{state === "copied" ? "✓ Link copied" : "Copy link"}</span></button></div>
     </Modal>
   );
 }
