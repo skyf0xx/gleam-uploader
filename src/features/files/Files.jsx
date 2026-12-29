@@ -259,13 +259,7 @@ function ShareDialog({ name, url, unsaved, onSave, onClose }) {
   return (
     <Modal label={`Share ${name}`} onClose={onClose}>
       <h2>Share “{name}”</h2>
-      <p className="lead">Anyone with the link can see this folder and the folders in it, without a wallet. Hidden files are left out.</p>
-      <ul className="warnings">
-        <li>The link shows your wallet address.</li>
-        <li>Your other files are public on Arweave too, and anyone with your address can find them.</li>
-        <li>You can't revoke the link. It shows what you save in this folder from now on.</li>
-      </ul>
-      <p className="lead">Something you just saved or uploaded can take a few minutes to show.</p>
+      <p className="lead">Anyone with the link can see this folder and the folders in it.<br />Your wallet address will also be visible.</p>
       {state === "failed" && <label>Couldn't copy. Copy the link from here<input value={url} readOnly autoFocus onFocus={(e) => e.target.select()} /></label>}
       <p className="status" role="status">{state === "copied" ? "Link copied" : ""}</p>
       <div className="modal-actions"><button type="button" onClick={onClose}>Close</button><button type="button" className="btn-primary" onClick={copy}>Copy link</button></div>
