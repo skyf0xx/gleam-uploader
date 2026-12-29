@@ -28,12 +28,11 @@ export const useUpload = create((set, get) => ({
   notice: "",
   patch: (key, fields) => set({ rows: get().rows.map((r) => (r.key === key ? { ...r, ...fields } : r)) }),
   addFiles: (files) => {
-    const { add, duplicates, empty, tooBig } = partitionFiles(get().rows.map((r) => r.key), [...files]);
+    const { add, duplicates, empty } = partitionFiles(get().rows.map((r) => r.key), [...files]);
     const rows = add.map(makeRow);
     const notes = [];
     if (duplicates) notes.push(`${duplicates} ${duplicates === 1 ? "is" : "are"} already in the list.`);
     if (empty) notes.push(`${empty} empty ${empty === 1 ? "file was" : "files were"} skipped.`);
-    if (tooBig) notes.push(`${tooBig} ${tooBig === 1 ? "file" : "files"} over 256 MB ${tooBig === 1 ? "was" : "were"} skipped.`);
     set({ rows: [...get().rows, ...rows], notice: notes.join(" ") });
     rows.filter((r) => !r.free).forEach((r) => get().loadPrice(r.key));
     return rows.length;

@@ -2,7 +2,6 @@
 import { check, maxLength, minLength, object, pipe, safeParse, string, trim } from "valibot";
 
 export const FREE_LIMIT = 100 * 1000;
-export const MAX_FILE = 256 * 1000 * 1000;
 export const APP_NAME = "Gleam Files";
 export const APP_VERSION = "1.0.0";
 // The Universal Data License: its tag terms are Commercial-Use and Derivation; no tag means not allowed.
@@ -61,15 +60,14 @@ export const isFree = (bytes) => bytes <= FREE_LIMIT;
 export const fileKey = (f) => `${f.name}|${f.size}|${f.lastModified}`;
 export const utf8 = (s) => new TextEncoder().encode(String(s ?? "")).length;
 
-// Splits dropped files into those to add, duplicates (of the list or of each other), empty ones and oversized ones.
+// Splits dropped files into those to add, duplicates (of the list or of each other) and empty ones.
 export function partitionFiles(existingKeys, files) {
   const seen = new Set(existingKeys);
-  const out = { add: [], duplicates: 0, empty: 0, tooBig: 0 };
+  const out = { add: [], duplicates: 0, empty: 0 };
   for (const f of files) {
     const key = fileKey(f);
     if (seen.has(key)) out.duplicates++;
     else if (f.size === 0) out.empty++;
-    else if (f.size > MAX_FILE) out.tooBig++;
     else {
       seen.add(key);
       out.add.push(f);

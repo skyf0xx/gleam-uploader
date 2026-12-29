@@ -132,11 +132,11 @@ describe("tags", () => {
 });
 
 describe("duplicates", () => {
-  it("skips files already listed, repeated in one drop, empty and oversized", () => {
+  it("skips files already listed, repeated in one drop and empty, at any size", () => {
     const a = file("a.txt", 5);
     const out = partitionFiles(["a.txt|5|1"], [a, file("b.txt", 5), file("b.txt", 5), file("c.txt", 0), file("d.bin", 300_000_000)]);
-    expect(out.add.map((f) => f.name)).toEqual(["b.txt"]);
-    expect(out).toMatchObject({ duplicates: 2, empty: 1, tooBig: 1 });
+    expect(out.add.map((f) => f.name)).toEqual(["b.txt", "d.bin"]);
+    expect(out).toMatchObject({ duplicates: 2, empty: 1 });
   });
   it("treats a same-name file of another size or date as different", () => {
     const out = partitionFiles(["a.txt|5|1"], [file("a.txt", 6), file("a.txt", 5, { lastModified: 2 })]);
@@ -231,6 +231,26 @@ describe("sendBatch", () => {
   const freeRow = (key) => ({ key, file: file(key, 4), free: true, tags });
   const data = new Uint8Array(4).fill(7);
 
+  it("says nothing was charged when a file can't be read, naming it on its own row", async () => {
+    const patch = vi.fn();
+    const unreadable = { name: "huge.bin", arrayBuffer: async () => { throw new DOMException("no", "NotReadableError"); } };
+    const rows = [
+      { key: "a", file: new Blob(["a"]), free: true, tags: [] },
+      { key: "b", file: unreadable, free: false, tags: [] },
+    ];
+    const gleam = { batchSignDataItem: vi.fn() };
+    await sendBatch({ rows, gleam, patch, deps: {} });
+    expect(gleam.batchSignDataItem).not.toHaveBeenCalled();
+    expect(patch).toHaveBeenCalledWith("b", expect.objectContaining({ status: "ready", message: expect.stringMatching(/couldn't read this file.*Nothing was charged/) }));
+    expect(patch).toHaveBeenCalledWith("a", expect.objectContaining({ status: "ready", message: expect.stringMatching(/huge\.bin.*Nothing was charged/) }));
+  });
+  it("says the browser ran out of memory on a RangeError", async () => {
+    const patch = vi.fn();
+    const rows = [{ key: "a", file: new Blob(["a"]), free: true, tags: [] }];
+    const gleam = { signDataItem: async () => { throw new RangeError("Array buffer allocation failed"); } };
+    await sendBatch({ rows, gleam, patch, deps: {} });
+    expect(patch).toHaveBeenCalledWith("a", expect.objectContaining({ status: "ready", message: expect.stringMatching(/ran out of memory.*Nothing was charged/) }));
+  });
   it("signs one free row with signDataItem, one batch call for several, then posts them", async () => {
     const rows = [freeRow("a"), freeRow("b")];
     const { state, patch } = harness(rows);

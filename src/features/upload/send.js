@@ -1,7 +1,8 @@
 // Signs and uploads a batch. Every file is signed as an ANS-104 data item in one Gleam request. Free items are posted
 // to the bundler; paid items are packed into one ANS-104 bundle carried by a single L1 transaction, signed in a second
 // request and uploaded in chunks to arweave.net. A row that was signed and then fails to upload is marked "unconfirmed"
-// and never signed again.
+// and never signed again. There is no size limit: the browser's memory is the limit, so each copy of a file's bytes is
+// dropped as soon as nothing else needs it.
 import { WRONG_WALLET, bundleBytes, endsWith, isRejection, itemId, itemOwner, keyAddress } from "./logic.js";
 import * as net from "./net.js";
 
@@ -12,19 +13,35 @@ const BUNDLE_TAGS = [
 
 const toBytes = (x) => (x instanceof Uint8Array ? x : x instanceof ArrayBuffer ? new Uint8Array(x) : null);
 
+// The message for a browser that can't hold or read the bytes, or null for any other error.
+const memoryProblem = (e) =>
+  e?.name === "NotReadableError"
+    ? "The browser couldn't read this file. It may be too large, or moved or changed since you added it. Nothing was charged."
+    : e?.name === "RangeError"
+      ? "This browser ran out of memory. Try fewer or smaller files. Nothing was charged."
+      : null;
+
 // rows: [{ key, file, free, tags }]. patch(key, fields) updates a row in the store.
 // balance (winston, bigint) blocks the paid request when the bundle's fee exceeds it; null skips the check.
 // owner is the address the page shows: a signature from any other wallet is thrown away before anything is sent or paid.
 // Returns nothing: every outcome is written to the rows.
 export async function sendBatch({ rows, gleam, patch, owner = null, balance = null, deps = net }) {
   const back = (list, message) => list.forEach((r) => patch(r.key, { status: "ready", message, progress: null }));
-  const why = (e) => (isRejection(e) ? "Signing cancelled. Nothing was charged." : `Signing failed: ${e?.message ?? e}. Nothing was charged.`);
+  const why = (e) =>
+    memoryProblem(e) ?? (isRejection(e) ? "Signing cancelled. Nothing was charged." : `Signing failed: ${e?.message ?? e}. Nothing was charged.`);
   rows.forEach((r) => patch(r.key, { status: "signing", message: "", progress: null }));
 
-  let datas;
+  const datas = [];
+  for (const r of rows) {
+    try {
+      datas.push(new Uint8Array(await r.file.arrayBuffer()));
+    } catch (e) {
+      back(rows.filter((other) => other !== r), `Not uploaded: ${r.file.name} couldn't be read. Nothing was charged.`);
+      return back([r], why(e));
+    }
+  }
   let raws;
   try {
-    datas = await Promise.all(rows.map(async (r) => new Uint8Array(await r.file.arrayBuffer())));
     const reqs = rows.map((r, i) => ({ data: datas[i], tags: r.tags }));
     const out = reqs.length === 1 ? [await gleam.signDataItem(reqs[0])] : await gleam.batchSignDataItem(reqs);
     raws = Array.isArray(out) ? out.map(toBytes) : [];
@@ -36,11 +53,13 @@ export async function sendBatch({ rows, gleam, patch, owner = null, balance = nu
   try {
     for (let i = 0; i < rows.length; i++) {
       if (!endsWith(raws[i], datas[i])) throw new Error("Gleam changed the file's data");
+      datas[i] = null; // the signed item holds the same bytes
       if (owner && (await itemOwner(raws[i])) !== owner) throw new Error(WRONG_WALLET);
       items.push({ row: rows[i], raw: raws[i], id: await itemId(raws[i]) });
+      raws[i] = null;
     }
   } catch (e) {
-    return back(rows, `Not uploaded: ${e.message}. Nothing was charged.`);
+    return back(rows, memoryProblem(e) ?? `Not uploaded: ${e.message}. Nothing was charged.`);
   }
 
   const free = items.filter((x) => x.row.free);
@@ -56,6 +75,7 @@ export async function sendBatch({ rows, gleam, patch, owner = null, balance = nu
     } catch {
       patch(x.row.key, { status: "unconfirmed", id: x.id, message: "" });
     }
+    x.raw = null;
   }
   if (tx) await uploadBundle({ paid, tx, patch, deps });
 }
@@ -65,8 +85,9 @@ async function signBundle({ paid, gleam, deps, back, why, owner, balance }) {
   let tx;
   try {
     tx = await deps.createTx(bundleBytes(paid.map((x) => x.raw), paid.map((x) => x.id)), BUNDLE_TAGS);
+    paid.forEach((x) => (x.raw = null)); // the bundle holds the same bytes
   } catch (e) {
-    back(rows, `Couldn't prepare the transaction: ${e?.message ?? e}. Nothing was charged.`);
+    back(rows, memoryProblem(e) ?? `Couldn't prepare the transaction: ${e?.message ?? e}. Nothing was charged.`);
     return null;
   }
   if (balance !== null && BigInt(tx.reward) > balance) {
