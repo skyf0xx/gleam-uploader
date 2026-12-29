@@ -278,23 +278,25 @@ function Shared({ share }) {
   const s = useShare();
   const [viewing, setViewing] = useState(null);
   const { owner, root, at, invalid } = share;
-  useEffect(() => { if (owner) useShare.getState().load(owner); }, [owner]);
+  // Another link from the same wallet reads again, as its folder may be newer than the copy loaded. Subfolders don't.
+  useEffect(() => { if (owner) useShare.getState().load(owner, root); }, [owner, root]);
   useEffect(() => setViewing(null), [root, at]);
 
-  // The store may still hold another wallet's folder until the load above starts.
-  const status = s.owner === owner ? s.status : "loading";
-  const index = s.owner === owner ? s.index : undefined;
+  // The store may still hold what another link loaded until the load above starts.
+  const current = s.owner === owner && s.root === root;
+  const status = current ? s.status : "loading";
+  const index = current ? s.index : undefined;
   const seenIn = index ? sharedView(index, s.items, root, at) : null;
 
-  const message = (title, text) => (
+  const message = (title, text, retry) => (
     <div className="drive">
       <div className="top"><h1>Shared folder</h1></div>
-      <div className="empty"><strong>{title}</strong><p>{text}</p></div>
+      <div className="empty"><strong>{title}</strong><p>{text}</p>{retry && <button type="button" onClick={s.retry}>Try again</button>}</div>
     </div>
   );
   if (invalid) return message("This link doesn't work", "Part of it is missing or changed. Ask for the link again.");
-  if (index === null) return message("No saved folders here", "arweave.net lists no saved folders for the address in this link.");
-  if (index && !seenIn) return message("This folder no longer exists", "Its owner removed it.");
+  if (index === null) return message("No saved folders yet", "arweave.net lists none for this address. A recent save can take a few minutes to show.", true);
+  if (index && !seenIn) return message("Folder not found", "Its owner may have removed it. A recent save can take a few minutes to show.", true);
   if (!seenIn) {
     return (
       <div className="drive">

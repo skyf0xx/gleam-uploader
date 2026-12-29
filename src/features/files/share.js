@@ -16,13 +16,14 @@ export const useShare = create((set, get) => {
   let run = 0;
   return {
     owner: null,
+    root: null,
     status: "loading",
     index: undefined,
     items: [],
     error: "",
-    load: async (owner) => {
+    load: async (owner, root) => {
       const mine = ++run;
-      set({ owner, status: "loading", index: undefined, items: [], error: "" });
+      set({ owner, root, status: "loading", index: undefined, items: [], error: "" });
       try {
         const found = await latestIndex(owner);
         if (mine !== run) return;
@@ -43,6 +44,6 @@ export const useShare = create((set, get) => {
         if (mine === run) set({ status: "error", error: forVisitor(e) });
       }
     },
-    retry: () => get().load(get().owner),
+    retry: () => get().load(get().owner, get().root),
   };
 });
